@@ -58,6 +58,18 @@ npx expo start --web
 
 Aplikacija je namenjena Androidu, spletni prikaz pa uporabljamo samo za razvojno preverjanje.
 
+## Enotski testi
+
+V korenu projekta z Node.js 24 (enako kot v CI) zaženi vse teste z ukazom
+
+```bash
+npm test
+```
+
+Vgrajeni `node:test` izvede teste enkrat in se samodejno zaključi. Za zagon ne potrebuješ strežnika Expo, datoteke `.env.local`, povezave s Supabase ali interneta.
+
+Nov primer dodaj v ustrezno datoteko v mapi `tests/` ali ustvari datoteko `ime.test.ts` po vzoru [testov zasedenosti](./tests/occupancy.test.ts). Pri uvozu funkcije navedi končnico `.ts`. V `test(...)` opiši pričakovano vedenje in z `assert.equal(dejanskiRezultat, pričakovaniRezultat)` preveri rezultat. Nato znova zaženi `npm test`.
+
 ## Ročni preizkus Supabase
 
 ### Testni računi
@@ -82,4 +94,4 @@ Projektna dokumentacija je v mapi [`dokumentacija`](./dokumentacija/). V njej so
 
 ## Trenutno stanje
 
-Skupni odjemalec Supabase uporablja generirane TypeScript tipe sheme `public`. Uporabniški vmesnik še uporablja demonstracijske podatke. GitHub Actions samodejno preverja kodo s TypeScriptom in ESLintom.
+Skupni odjemalec Supabase uporablja generirane TypeScript tipe sheme `public`. Uporabniški vmesnik še uporablja demonstracijske podatke. GitHub Actions ob dogodkih `push` in `pull_request` preveri kodo s TypeScriptom in ESLintom ter izvede enotske teste.

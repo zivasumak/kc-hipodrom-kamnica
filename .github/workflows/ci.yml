@@ -30,3 +30,6 @@ jobs:
 
       - name: Preverjanje ESLint
         run: npx eslint .
+
+      - name: Enotski testi
+        run: npm test
