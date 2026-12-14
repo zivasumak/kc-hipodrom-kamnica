@@ -1,12 +1,9 @@
-import { RoleMenu } from '../components/MemberNav';
-import { roles } from '../data/fixtures';
-import type { Role } from '../types/demo';
-
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { router } from 'expo-router';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Logo } from '../components/Common';
+import { authenticate, signOut } from '../data/auth';
 import { color, ui } from '../theme';
 
 type FieldProps = {
@@ -15,15 +12,17 @@ type FieldProps = {
   value: string;
   change: (value: string) => void;
   type?: 'email' | 'password';
+  disabled: boolean;
 };
 
-function Field({ label, hint, value, change, type }: FieldProps) {
+function Field({ label, hint, value, change, type, disabled }: FieldProps) {
   const [focus, setFocus] = useState(false);
   return (
     <View style={{ flexGrow: 1, flexBasis: 110, gap: 7 }}>
       <Text style={ui.bold}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
+        editable={!disabled}
         value={value}
         onChangeText={change}
         placeholder={hint}
@@ -43,9 +42,9 @@ function Field({ label, hint, value, change, type }: FieldProps) {
 }
 
 export function Auth({ register = false }) {
-  const [role, setRole] = useState<Role>('clan');
-  const [menu, show] = useState(false);
-  const enter = () => router.replace({ pathname: '/domov', params: { demo: role } });
+  const submitting = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [confirmEmail, setConfirmEmail] = useState(false);
   const [name, setName] = useState('');
   const [surname, setSurname] = useState('');
   const [email, setEmail] = useState('');
@@ -53,13 +52,34 @@ export function Auth({ register = false }) {
   const [repeat, setRepeat] = useState('');
   const [error, setError] = useState('');
 
-  function preview() {
+  async function submit() {
+    if (submitting.current) return;
     if (register && (!name.trim() || !surname.trim())) return setError('Vnesi ime in priimek.');
+    if (!email.trim()) return setError('Vnesi e-poštni naslov.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
       return setError('Preveri e-poštni naslov.');
-    if (password.length < 8) return setError('Geslo naj ima vsaj 8 znakov.');
+    if (!password) return setError('Vnesi geslo.');
+    if (register && password.length < 8) return setError('Geslo naj ima vsaj 8 znakov.');
+    if (register && !repeat) return setError('Ponovi geslo.');
     if (register && password !== repeat) return setError('Gesli se ne ujemata.');
-    enter();
+    submitting.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const fullName = register ? name.trim() + ' ' + surname.trim() : undefined;
+      const result = await authenticate(email.trim(), password, fullName);
+      if (result.error) setError(result.error);
+      if (result.confirmEmail) {
+        setPassword('');
+        setRepeat('');
+        setConfirmEmail(true);
+      }
+    } catch {
+      setError('Preveri internetno povezavo in poskusi znova.');
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
   }
 
   return (
@@ -82,107 +102,114 @@ export function Auth({ register = false }) {
               : 'Vstopite v svet Konjeniškega centra Kamnica.'}
           </Text>
         </View>
-        <View style={styles.demo}>
-          {__DEV__ && (
-            <Pressable accessibilityRole="button" onPress={() => show(true)}>
-              <Text style={ui.bold}>Izberi razvojno vlogo ▾</Text>
-            </Pressable>
-          )}
-          {menu && (
-            <RoleMenu
-              role={role}
-              close={() => show(false)}
-              choose={(r) => {
-                setRole(r);
-                show(false);
-              }}
-            />
-          )}
-          <Text style={[ui.eyebrow, { color: color.olive }]}>Demo način · {roles[role]}</Text>
-          <Text style={ui.note}>
-            Uporabi izmišljene podatke. Prijava in registracija sta simulirani. Podatki se ne
-            shranijo.
-          </Text>
-        </View>
-        {register && (
-          <View style={[ui.row, { flexWrap: 'wrap' }]}>
-            <Field label="Ime" hint="Nina" value={name} change={setName} />
-            <Field label="Priimek" hint="Kovač" value={surname} change={setSurname} />
-          </View>
-        )}
-        <View style={{ gap: 16, flexDirection: 'row' }}>
-          <Field
-            label="E-poštni naslov"
-            hint="ime@example.com"
-            value={email}
-            change={setEmail}
-            type="email"
-          />
-        </View>
-        <View style={ui.row}>
-          <Field
-            label="Geslo"
-            hint="Najmanj 8 znakov"
-            value={password}
-            change={setPassword}
-            type="password"
-          />
-        </View>
-        {register && (
-          <View style={ui.row}>
-            <Field
-              label="Potrditev gesla"
-              hint="Ponovite geslo"
-              value={repeat}
-              change={setRepeat}
-              type="password"
-            />
-          </View>
-        )}
-        {!register && (
-          <Pressable
-            onPress={() => Alert.alert('Demo', 'Ponastavitev gesla ni povezana z e-pošto.')}
-          >
-            <Text style={[ui.note, { textAlign: 'right', color: color.brown }]}>
-              Ste pozabili geslo?
+        {confirmEmail ? (
+          <View style={ui.card}>
+            <Text accessibilityRole="alert" style={ui.body}>
+              Preveri pošto na naslovu {email.trim()}. Če prejmeš potrditveno povezavo, jo odpri
+              in se nato prijavi v aplikaciji. Če račun že imaš, se lahko prijaviš takoj.
             </Text>
-          </Pressable>
-        )}
-        {!!error && (
-          <Text accessibilityRole="alert" style={[ui.bold, { color: '#963830' }]}>
-            {error}
-          </Text>
-        )}
-        <Button label={register ? 'Ustvari račun · demo' : 'Prijava · demo'} onPress={preview} />
-        {!register && (
+            <Button label="Na prijavo" onPress={() => router.replace('/')} />
+          </View>
+        ) : (
           <>
-            <Text style={[ui.note, { textAlign: 'center' }]}>ali nadaljujte z</Text>
+            {register && (
+              <View style={[ui.row, { flexWrap: 'wrap' }]}>
+                <Field disabled={busy} label="Ime" hint="Nina" value={name} change={setName} />
+                <Field
+                  disabled={busy}
+                  label="Priimek"
+                  hint="Kovač"
+                  value={surname}
+                  change={setSurname}
+                />
+              </View>
+            )}
+            <View style={{ gap: 16, flexDirection: 'row' }}>
+              <Field
+                disabled={busy}
+                label="E-poštni naslov"
+                hint="ime@example.com"
+                value={email}
+                change={setEmail}
+                type="email"
+              />
+            </View>
+            <View style={ui.row}>
+              <Field
+                disabled={busy}
+                label="Geslo"
+                hint={register ? 'Najmanj 8 znakov' : 'Vnesite geslo'}
+                value={password}
+                change={setPassword}
+                type="password"
+              />
+            </View>
+            {register && (
+              <View style={ui.row}>
+                <Field
+                  disabled={busy}
+                  label="Potrditev gesla"
+                  hint="Ponovite geslo"
+                  value={repeat}
+                  change={setRepeat}
+                  type="password"
+                />
+              </View>
+            )}
+            {!!error && (
+              <Text accessibilityRole="alert" style={[ui.bold, { color: '#963830' }]}>
+                {error}
+              </Text>
+            )}
+            <Button
+              label={busy ? 'Počakajte …' : register ? 'Ustvari račun' : 'Prijava'}
+              disabled={busy}
+              onPress={submit}
+            />
             <Pressable
-              style={[styles.input, styles.link]}
-              onPress={() =>
-                Alert.alert('Google · demo', 'Brez povezave z Googlom.', [
-                  { text: 'Zapri' },
-                  { text: 'Ogled dema', onPress: enter },
-                ])
-              }
+              disabled={busy}
+              accessibilityRole="link"
+              style={styles.link}
+              onPress={() => router.replace(register ? '/' : '/registracija')}
             >
-              <Text style={ui.bold}>G Google · demo</Text>
+              <Text style={ui.note}>
+                {register ? 'Že imate račun?  ' : 'Še niste član?  '}
+                <Text style={ui.bold}>{register ? 'Prijava' : 'Registracija'}</Text>
+              </Text>
             </Pressable>
           </>
         )}
-        <Pressable
-          accessibilityRole="link"
-          style={styles.link}
-          onPress={() => router.replace(register ? '/' : '/registracija')}
-        >
-          <Text style={ui.note}>
-            {register ? 'Že imate račun?  ' : 'Še niste član?  '}
-            <Text style={ui.bold}>{register ? 'Prijava' : 'Registracija'}</Text>
-          </Text>
-        </Pressable>
-        <Button label="Ogled brez vnosa podatkov" onPress={() => enter()} />
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+export function SignOutButton() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+
+  async function exit() {
+    if (busy) return;
+    setBusy(true);
+    setError(false);
+    try {
+      await signOut();
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      {error && (
+        <Text accessibilityRole="alert" style={ui.body}>
+          Odjava ni uspela. Poskusi znova.
+        </Text>
+      )}
+      <Button label={busy ? 'Odjavljanje …' : 'Odjava'} onPress={exit} disabled={busy} />
+    </>
   );
 }
 
@@ -196,6 +223,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     minHeight: 48,
   },
-  demo: { padding: 13, borderRadius: 12, backgroundColor: '#eaece5' },
   link: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });

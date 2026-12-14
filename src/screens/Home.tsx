@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { router } from 'expo-router';
 import { View, Text } from 'react-native';
 import { useDemo } from '../data/store';
+import { useProfile } from '../data/useAuth';
 import { visiblePeople, weather } from '../data/fixtures';
 import { ClubMap } from '../components/ClubMap';
 import { Action, Dialog, Form, Row, dateField } from '../components/Controls';
@@ -204,7 +205,8 @@ function Planner() {
   );
 }
 export function Home() {
-  const { role, names, tasks, plans } = useDemo();
+  const { name, email, role } = useProfile();
+  const { tasks, plans } = useDemo();
   const [editing, set] = useState(false);
   const member = role === 'clan' || role === 'trener';
   const today = tasks.filter((t) => t.day === 14 && assigned(t) && t.status !== 'Preklicano');
@@ -214,7 +216,7 @@ export function Home() {
       <View style={ui.row}>
         <View style={{ flex: 1 }}>
           <Text style={ui.note}>Sreda, 14. maj · Demo</Text>
-          <Text style={ui.title}>Dobro jutro, {names[role].split(' ')[0]}.</Text>
+          <Text style={ui.title}>Dobro jutro, {name.split(' ')[0] || email}.</Text>
         </View>
         <View>
           <Text style={ui.section}>{weather}</Text>

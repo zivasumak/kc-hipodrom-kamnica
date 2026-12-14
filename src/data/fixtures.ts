@@ -1,4 +1,4 @@
-import type { Horse, Role, Task, Session } from '../types/demo';
+import type { Horse, Task, Session } from '../types/demo';
 import { sessions } from './demo';
 
 export const roles = {
@@ -7,13 +7,6 @@ export const roles = {
   konjar: 'Konjar',
   vodja: 'Vodja/lastnik',
 };
-export const descriptions = {
-  clan: 'Obiski, opravila in moji konji',
-  trener: 'Jahalna šola in treningi',
-  konjar: 'Dnevna oskrba konj',
-  vodja: 'Vodenje kluba in ekipe',
-};
-export const roleKeys = Object.keys(roles) as Role[];
 export const profiles = {
   clan: 'Nina Kovač',
   trener: 'Tina Mlakar',

@@ -1,13 +1,16 @@
-import { useRef, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
 import { Pressable, View, ScrollView, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { MemberNav, RoleMenu, tabs, type Tab } from '../components/MemberNav';
+import { MemberNav, tabs, type Tab } from '../components/MemberNav';
 import { Logo } from '../components/Common';
 import { Icon } from '../components/Icon';
 import { ui, color } from '../theme';
 import { DemoContext, useDemoState } from '../data/store';
-import { roleKeys, roles } from '../data/fixtures';
+import { Dialog } from '../components/Controls';
+import { roles } from '../data/fixtures';
+import { ProfileContext, useProfile } from '../data/useAuth';
+import { SignOutButton } from '../screens/Auth';
 import { Home } from '../screens/Home';
 import { Tasks, Todo, Employees } from '../screens/Tasks';
 import { Messages } from '../screens/Messages';
@@ -25,10 +28,15 @@ const screens = {
   club: Club,
   school: School,
 } satisfies Record<Tab, React.ComponentType>;
-export default function Demo() {
-  const { demo } = useLocalSearchParams<{ demo?: string }>();
-  const store = useDemoState(__DEV__ ? (roleKeys.find((r) => r === demo) ?? 'clan') : 'clan');
-  const { role, setRole } = store;
+export default function Domov() {
+  const profile = useContext(ProfileContext);
+  if (!profile) return null;
+  return <MemberArea key={profile.id + profile.role} />;
+}
+
+function MemberArea() {
+  const { role, name, email } = useProfile();
+  const store = useDemoState(role);
   const { tab } = useLocalSearchParams<{ tab?: string }>();
   const active = tabs[role].find((item) => item === tab) ?? 'home';
   const [menu, show] = useState(false);
@@ -65,7 +73,7 @@ export default function Demo() {
               },
             ]}
           >
-            <Text style={[ui.bold, { fontSize: 11, flexShrink: 1 }]}>Demo · {roles[role]} ▾</Text>
+            <Text style={[ui.bold, { fontSize: 11, flexShrink: 1 }]}>{roles[role]} ▾</Text>
           </Pressable>
           <Pressable
             accessibilityLabel="Obvestila · demo"
@@ -96,16 +104,12 @@ export default function Demo() {
         </ScrollView>
         <MemberNav role={role} active={active} go={go} />
         {menu && (
-          <RoleMenu
-            role={role}
-            close={() => show(false)}
-            choose={(r) => {
-              if (__DEV__) setRole(r);
-              router.setParams({ tab: 'home', demo: r });
-              show(false);
-            }}
-            exit={() => router.replace('/')}
-          />
+          <Dialog title="Moj račun" close={() => show(false)}>
+            {!!name && <Text style={ui.section}>{name}</Text>}
+            <Text style={ui.body}>{email}</Text>
+            <Text style={ui.note}>{roles[role]}</Text>
+            <SignOutButton />
+          </Dialog>
         )}
       </SafeAreaView>
     </DemoContext.Provider>

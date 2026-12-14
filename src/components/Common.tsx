@@ -30,12 +30,21 @@ export function Logo({ compact = false }) {
   );
 }
 
-export function Button({ label, onPress }: { label: string; onPress: () => void }) {
+export function Button({
+  label,
+  onPress,
+  disabled = false,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
   return (
     <Pressable
       accessibilityRole="button"
+      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [ui.button, pressed && ui.pressed]}
+      style={({ pressed }) => [ui.button, (pressed || disabled) && ui.pressed]}
     >
       <Text style={[ui.bold, { color: 'white', fontSize: 15 }]}>{label}</Text>
     </Pressable>
