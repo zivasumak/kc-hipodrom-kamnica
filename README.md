@@ -31,6 +31,17 @@ cd kc-hipodrom-kamnica
 npm install
 ```
 
+### Povezava s Supabase
+
+Ob prvem zagonu v korenu projekta kopiraj `.env.example` v `.env.local`. V [Supabase Dashboardu](https://supabase.com/dashboard) odpri skupni projekt in v oknu **Connect** poišči vrednosti za obe spremenljivki.
+
+- `EXPO_PUBLIC_SUPABASE_URL` je **Project URL**.
+- `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` je **Publishable key**.
+
+Vrednosti `EXPO_PUBLIC_*` so vidne v aplikaciji, zato uporabi samo javni ključ. Git ignorira `.env.local`. Po spremembi nastavitev znova naloži aplikacijo.
+
+### Zagon aplikacije
+
 Razvojni strežnik zaženemo z ukazom:
 
 ```bash
@@ -47,6 +58,23 @@ npx expo start --web
 
 Aplikacija je namenjena Androidu, spletni prikaz pa uporabljamo samo za razvojno preverjanje.
 
+## Ročni preizkus Supabase
+
+### Testni računi
+
+1. V **Authentication → Users → Add user → Create new user** ustvari štiri račune z različnimi testnimi e-naslovi in gesli. Za vsak nov račun posebej izberi **Auto Confirm User**. Projektne nastavitve potrjevanja e-pošte pusti vključene.
+2. Trigger `po_registraciji_uporabnika` za vsak račun ustvari profil v `public.uporabniki`. V **Table Editor** poišči nove profile po `id`, ki se ujema z UID računa. Vrstic ne dodajaj ročno.
+3. Prvemu obdrži privzeto vlogo `clan`. Samo preostalim trem novim profilom v stolpcu `vloga` nastavi po eno od vrednosti `trener_instruktor`, `konjar` in `vodja_lastnik`.
+
+### Preizkus API-ja s prijavljeno sejo
+
+Dokler zasloni uporabljajo demonstracijske podatke, v lokalnem odjemalcu HTTP uporabi osnovni URL iz `.env.local`. Vsem zahtevam dodaj glavo `apikey: <javni ključ>`, zahtevama POST pa še `Content-Type: application/json`. Gesel in žetonov ne shranjuj v projekt.
+
+1. `POST /auth/v1/token?grant_type=password` s telesom `{"email":"<testni e-naslov>","password":"<geslo>"}`. Iz odgovora vzemi `user.id` in za vse naslednje zahteve nastavi `Authorization: Bearer <access_token>`.
+2. `GET /rest/v1/uporabniki?select=id,ime,vloga` mora vrniti samo en profil z istim `id` in pričakovano vlogo.
+3. `GET /rest/v1/objekti?select=id,ime` vrne seznam objektov.
+4. `POST /rest/v1/rpc/pregled_zasedenosti` s telesom `{"p_datum":"2026-12-18"}` vrne 48 polurnih intervalov na objekt. Če objektov ni, sta oba seznama prazna.
+
 ## Dokumentacija
 
 Projektna dokumentacija je v mapi [`dokumentacija`](./dokumentacija/). V njej so zbrani [opis projekta](./dokumentacija/opis-projekta.md), [uporabniški scenariji](./dokumentacija/uporabniski-scenariji.md), [začetni podatkovni model](./dokumentacija/podatkovni-model.md), [začetna arhitektura](./dokumentacija/arhitektura.md) in [razvojni načrt](./dokumentacija/nacrt-razvoja.md).
@@ -54,4 +82,4 @@ Projektna dokumentacija je v mapi [`dokumentacija`](./dokumentacija/). V njej so
 
 ## Trenutno stanje
 
-Vzpostavljen je začetni Expo projekt s TypeScriptom. Preverjen je zagon v brskalniku in nastavljeno samodejno preverjanje TypeScript ter ESLint kode z GitHub Actions. Glavne funkcionalnosti in povezava s Supabase še niso implementirane.
+Skupni odjemalec Supabase uporablja generirane TypeScript tipe sheme `public`. Uporabniški vmesnik še uporablja demonstracijske podatke. GitHub Actions samodejno preverja kodo s TypeScriptom in ESLintom.
