@@ -1,8 +1,6 @@
 import { View, Text, Pressable } from 'react-native';
 import { Icon } from './Icon';
 import { ui, color } from '../theme';
-import { descriptions, roleKeys, roles } from '../data/fixtures';
-import { Dialog, Row } from './Controls';
 import type { Role } from '../types/demo';
 
 export const tabs = {
@@ -88,29 +86,5 @@ export function MemberNav({
         );
       })}
     </View>
-  );
-}
-export function RoleMenu({
-  role,
-  choose,
-  close,
-  exit,
-}: {
-  role: Role;
-  choose: (r: Role) => void;
-  close: () => void;
-  exit?: () => void;
-}) {
-  return (
-    <Dialog title="Razvojni način" close={close}>
-      <Text style={ui.note}>Vzorčni podatki · brez prijave in povezave z bazo.</Text>
-      {__DEV__ &&
-        roleKeys.map((r) => (
-          <Row key={r} title={roles[r]} sub={descriptions[r]} run={() => choose(r)}>
-            {role === r && <Icon name="check" ink={color.olive} />}
-          </Row>
-        ))}
-      {exit && <Row title="Izhod iz dema" sub="Ponastavi lokalne spremembe" run={exit} />}
-    </Dialog>
   );
 }

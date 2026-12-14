@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View, Text, Image, Pressable } from 'react-native';
 import { useDemo } from '../data/store';
+import { useProfile } from '../data/useAuth';
 import { roles } from '../data/fixtures';
 import { Action, Dialog, Form, Row, Title } from '../components/Controls';
 import { ui, color } from '../theme';
@@ -169,23 +170,22 @@ export function Horses() {
   );
 }
 export function Profile() {
-  const { role, names, setNames, horses, visible, setVisible, attendance } = useDemo();
+  const { name, email, role } = useProfile();
+  const { horses, visible, setVisible, attendance } = useDemo();
   const [panel, set] = useState('');
   const close = () => set('');
   const mine = horses.filter((h) => h.owner === role);
   return (
     <>
-      <Title caption={role === 'konjar' ? 'Zaposleni' : 'Članski profil'} title="Moj profil">
-        <Action icon="edit" label="Uredi" run={() => set('Osebni podatki')} />
-      </Title>
+      <Title caption={role === 'konjar' ? 'Zaposleni' : 'Članski profil'} title="Moj profil" />
       <View style={[ui.card, ui.row, { backgroundColor: color.ink }]}>
         <Text style={[ui.section, { backgroundColor: '#ebe4da', padding: 16, borderRadius: 40 }]}>
-          {initials(names[role])}
+          {initials(name || email)}
         </Text>
         <View style={{ flex: 1 }}>
-          <Text style={[ui.section, { color: 'white' }]}>{names[role]}</Text>
+          <Text style={[ui.section, { color: 'white' }]}>{name || email}</Text>
           <Text style={[ui.note, { color: '#ddd' }]}>
-            {roles[role]} · {role === 'konjar' ? 'od marca 2023' : 'od septembra 2021'}
+            {roles[role]}
           </Text>
         </View>
       </View>
@@ -217,12 +217,7 @@ export function Profile() {
             run={() => set('Zasebnost prisotnosti')}
           />
         )}
-        <Row
-          icon="profile"
-          title="Osebni podatki"
-          sub="Ime in priimek"
-          run={() => set('Osebni podatki')}
-        />
+        <Row icon="profile" title="E-poštni naslov" sub={email} />
       </View>
       {panel === 'Dodaj' ? (
         <HorseDialog close={close} />
@@ -242,15 +237,6 @@ export function Profile() {
               >
                 <Text style={ui.note}>Demo · obvestila se ne pošiljajo.</Text>
               </Form>
-            ) : panel === 'Osebni podatki' ? (
-              <Form
-                fields={[['name', 'Ime in priimek', names[role]]]}
-                save={(v) => {
-                  if (!v.name) return 'Vnesi ime.';
-                  setNames({ ...names, [role]: v.name });
-                  close();
-                }}
-              />
             ) : (
               <>
                 <Form

@@ -4,9 +4,7 @@ import { initialTasks, initialHorses, profiles, clubInfo, initialSessions } from
 import type { Role, Plan } from '../types/demo';
 import type { Facility } from '../types/club';
 
-export function useDemoState(initial: Role) {
-  const [role, setRole] = useState<Role>(initial);
-  const [names, setNames] = useState(profiles);
+export function useDemoState(role: Role) {
   const [horses, setHorses] = useState(initialHorses);
   const [tasks, setTasks] = useState(initialTasks);
   const [places, setPlaces] = useState<Facility[]>(facilities);
@@ -25,9 +23,7 @@ export function useDemoState(initial: Role) {
   const [skipped, setSkipped] = useState<Role[]>([]);
   return {
     role,
-    setRole,
-    names,
-    setNames,
+    names: profiles,
     horses,
     setHorses,
     tasks,
