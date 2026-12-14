@@ -58,6 +58,15 @@ npx expo start --web
 
 Aplikacija je namenjena Androidu, spletni prikaz pa uporabljamo samo za razvojno preverjanje.
 
+## Gradnja in namestitev Android APK
+
+1. V repozitoriju na GitHubu odpri **Settings → Secrets and variables → Actions → Variables**. Z **New repository variable** dodaj vsako spremenljivko posebej. Za `EXPO_PUBLIC_SUPABASE_URL` uporabi **Project URL**, za `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` pa **Publishable key** iz Supabase. Obe vrednosti sta vidni v APK, zato nikoli ne uporabi ključa `service_role`.
+2. [Gradnja Android APK](.github/workflows/android-apk.yml) se zažene ob odprtju ali posodobitvi pull requesta v `main` in ob pushu na `main`. Ko je workflow v privzeti veji, ga lahko zaženeš tudi prek **Actions → Gradnja Android APK → Run workflow**.
+3. Na telefonu se prijavi v GitHub, odpri uspešen zagon in v razdelku **Artifacts** prenesi `eKCKamnica-release.apk`. Datoteka je na voljo 7 dni.
+4. Odpri APK in izberi **Namesti**. Če Android to zahteva, začasno dovoli namestitev iz uporabljenega brskalnika ali upravitelja datotek. Po namestitvi dovoljenje izklopi.
+
+Expo Prebuild pripravi projekt Android, Gradle pa v APK vključi JavaScript in ga podpiše z razvojnim ključem iz predloge Expo. Podpis je namenjen le preizkušanju prototipa. Aplikacija deluje brez Expo Go, razvojnega strežnika Metro in računalnika. Za prijavo v Supabase potrebuješ internet.
+
 ## Enotski testi
 
 V korenu projekta z Node.js 24 (enako kot v CI) zaženi vse teste z ukazom

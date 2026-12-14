@@ -1,0 +1,77 @@
+name: Gradnja Android APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+
+    steps:
+      - name: Preverjanje nastavitev Supabase
+        run: |
+          for name in EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY; do
+            if [[ "${!name}" =~ ^[[:space:]]*$ ]]; then
+              echo "::error::V Settings → Secrets and variables → Actions → Variables nastavi $name."
+              exit 1
+            fi
+          done
+
+      - name: Prenos kode
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Nastavitev Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Nastavitev Jave
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Namestitev odvisnosti
+        run: npm ci
+
+      - name: Priprava projekta Android z Expo Prebuild
+        run: npx expo prebuild --platform android --no-install
+
+      # Gradle uporabi Android SDK na runnerju in razvojni podpis iz predloge Expo.
+      - name: Gradnja APK
+        working-directory: android
+        env:
+          NODE_ENV: production
+        run: ./gradlew :app:assembleRelease
+
+      - name: Preverjanje podpisa in vgrajenega paketa JavaScript
+        run: |
+          apk="android/app/build/outputs/apk/release/app-release.apk"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify "$apk"
+          unzip -tq "$apk" assets/index.android.bundle
+          mv "$apk" eKCKamnica-release.apk
+
+      - name: Shranjevanje APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: eKCKamnica-release.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
