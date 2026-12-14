@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Lokalni referenčni izvoz Figma Make
+/prototip/figma-make/
