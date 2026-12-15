@@ -1,3 +1,4 @@
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useContext, useRef, useState } from 'react';
 import { Pressable, View, ScrollView, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -48,70 +49,72 @@ function MemberArea() {
   }
   return (
     <DemoContext.Provider value={store}>
-      <SafeAreaView style={ui.page}>
-        <View
-          style={[
-            ui.column,
-            ui.row,
-            { paddingHorizontal: 12, minHeight: 64, gap: 7, justifyContent: 'space-between' },
-          ]}
-        >
-          <Logo compact />
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => show(true)}
+      <GestureHandlerRootView style={ui.page}>
+        <SafeAreaView style={ui.page}>
+          <View
             style={[
+              ui.column,
               ui.row,
-              {
-                flexShrink: 1,
-                gap: 3,
-                backgroundColor: 'white',
-                borderRadius: 22,
-                borderWidth: 1,
-                borderColor: color.line,
-                padding: 9,
-              },
+              { paddingHorizontal: 12, minHeight: 64, gap: 7, justifyContent: 'space-between' },
             ]}
           >
-            <Text style={[ui.bold, { fontSize: 11, flexShrink: 1 }]}>{roles[role]} ▾</Text>
-          </Pressable>
-          <Pressable
-            accessibilityLabel="Obvestila · demo"
-            accessibilityRole="button"
-            hitSlop={6}
-            onPress={() => go('messages')}
+            <Logo compact />
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => show(true)}
+              style={[
+                ui.row,
+                {
+                  flexShrink: 1,
+                  gap: 3,
+                  backgroundColor: 'white',
+                  borderRadius: 22,
+                  borderWidth: 1,
+                  borderColor: color.line,
+                  padding: 9,
+                },
+              ]}
+            >
+              <Text style={[ui.bold, { fontSize: 11, flexShrink: 1 }]}>{roles[role]} ▾</Text>
+            </Pressable>
+            <Pressable
+              accessibilityLabel="Obvestila · demo"
+              accessibilityRole="button"
+              hitSlop={6}
+              onPress={() => go('messages')}
+            >
+              <Icon name="bell" />
+              <View
+                style={{
+                  position: 'absolute',
+                  right: 1,
+                  width: 7,
+                  height: 7,
+                  borderRadius: 4,
+                  backgroundColor: color.brown,
+                }}
+              />
+            </Pressable>
+          </View>
+          <ScrollView
+            key={role + active}
+            ref={scroll}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={[ui.column, { padding: 14, paddingBottom: 32 }]}
           >
-            <Icon name="bell" />
-            <View
-              style={{
-                position: 'absolute',
-                right: 1,
-                width: 7,
-                height: 7,
-                borderRadius: 4,
-                backgroundColor: color.brown,
-              }}
-            />
-          </Pressable>
-        </View>
-        <ScrollView
-          key={role + active}
-          ref={scroll}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[ui.column, { padding: 14, paddingBottom: 32 }]}
-        >
-          <Screen />
-        </ScrollView>
-        <MemberNav role={role} active={active} go={go} />
-        {menu && (
-          <Dialog title="Moj račun" close={() => show(false)}>
-            {!!name && <Text style={ui.section}>{name}</Text>}
-            <Text style={ui.body}>{email}</Text>
-            <Text style={ui.note}>{roles[role]}</Text>
-            <SignOutButton />
-          </Dialog>
-        )}
-      </SafeAreaView>
+            <Screen />
+          </ScrollView>
+          <MemberNav role={role} active={active} go={go} />
+          {menu && (
+            <Dialog title="Moj račun" close={() => show(false)}>
+              {!!name && <Text style={ui.section}>{name}</Text>}
+              <Text style={ui.body}>{email}</Text>
+              <Text style={ui.note}>{roles[role]}</Text>
+              <SignOutButton />
+            </Dialog>
+          )}
+        </SafeAreaView>
+      </GestureHandlerRootView>
     </DemoContext.Provider>
   );
 }
