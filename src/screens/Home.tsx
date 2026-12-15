@@ -11,7 +11,7 @@ import { ui, color } from '../theme';
 import { clock, stamp, timeValue, initials } from '../logic/schedule';
 import type { Plan } from '../types/demo';
 import { getForecast } from '../data/club';
-import { loadProgress } from '../data/tasks';
+import { loadProgress, pendingRequestCount } from '../data/tasks';
 import { localDate, displayDate } from '../logic/tasks';
 import { Places } from './Management';
 
@@ -236,9 +236,36 @@ function TodayProgress({ manager = false }) {
   );
 }
 
+function PendingRequests() {
+  const [count, setCount] = useState<number | null>();
+  useEffect(() => {
+    let active = true;
+    pendingRequestCount().then(
+      (value) => {
+        if (active) setCount(value);
+      },
+      () => {
+        if (active) setCount(null);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+  return (
+    <Row
+      title="Zahtevki, ki čakajo na potrditev"
+      sub={
+        count === undefined ? 'Nalagam …' : count === null ? 'Število ni na voljo.' : String(count)
+      }
+      run={() => router.setParams({ tab: 'messages' })}
+    />
+  );
+}
+
 export function Home() {
   const { name, email, role } = useProfile();
-  const { tasks, plans } = useDemo();
+  const { plans } = useDemo();
   const [editing, set] = useState(false);
   const member = role === 'clan' || role === 'trener';
   return (
@@ -276,11 +303,7 @@ export function Home() {
             Načrtovani obiski članov v demu · {plans.filter((p) => p.day === 14).length}
           </Text>
           <TodayProgress manager />
-          <Row
-            title="Novi zahtevki · demo"
-            sub={String(tasks.filter((t) => t.status === 'Čaka na potrditev').length)}
-            run={() => router.setParams({ tab: 'messages' })}
-          />
+          <PendingRequests />
         </View>
       )}
     </>

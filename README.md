@@ -40,7 +40,7 @@ Ob prvem zagonu v korenu projekta kopiraj `.env.example` v `.env.local`. V [Supa
 
 Vrednosti `EXPO_PUBLIC_*` so vidne v aplikaciji, zato uporabi samo javni ključ. Git ignorira `.env.local`. Po spremembi nastavitev znova naloži aplikacijo.
 
-Za preizkus opravil (#43) uporabi lokalni Supabase z migracijo `20261215160818_opravila.sql`. Za en zagon v emulatorju Android lahko v terminalu izpustiš nalaganje datotek `.env` in uporabiš lokalni javni ključ `Publishable` iz `supabase status`.
+Za preizkus opravil in zahtevkov (#43, #44) uporabi lokalni Supabase z migracijo `20261215160818_opravila.sql`. Za en zagon v emulatorju Android lahko v terminalu izpustiš nalaganje datotek `.env` in uporabiš lokalni javni ključ `Publishable` iz `supabase status`.
 
 ```bash
 EXPO_NO_DOTENV=1 EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY="<lokalni javni ključ>" npx expo start --clear
@@ -112,5 +112,8 @@ Projektna dokumentacija je v mapi [`dokumentacija`](./dokumentacija/). V njej so
 
 ## Trenutno stanje
 
-Skupni odjemalec Supabase uporablja generirane TypeScript tipe sheme `public`. [Tloris A01](./dokumentacija/a01.md) uporablja Supabase. Ločeni prototipi načrtovanja in urejanja objektov še uporabljajo demonstracijske podatke in tlorisa ne spreminjajo. GitHub Actions ob dogodkih `push` in `pull_request` preveri kodo s TypeScriptom in ESLintom ter izvede enotske teste.
-Skupni odjemalec Supabase uporablja generirane TypeScript tipe sheme `public`. Prijava, profili konj in upravljanje opravil uporabljajo podatke iz Supabase. Sporočila so še predstavitvena. Oddaja in obdelava zahtevkov za nova opravila sledita v #44. GitHub Actions ob dogodkih `push` in `pull_request` preveri kodo s TypeScriptom in ESLintom ter izvede enotske teste.
+Skupni odjemalec Supabase uporablja generirane TypeScript tipe sheme `public`. [Tloris A01](./dokumentacija/a01.md) uporablja Supabase. Ločeni prototipi načrtovanja in urejanja objektov še uporabljajo demonstracijske podatke in tlorisa ne spreminjajo.
+
+Prijava, profili konj in upravljanje opravil uporabljajo podatke iz Supabase. Član in trener v zavihku Opravila oddajata zahtevke za svoje konje. V Sporočilih spremljata status, vodja pa tam zahtevke potrjuje ali zavrača. Potrditev ustvari opravilo. Obvestila in pošiljanje sporočil so še predstavitveni.
+
+GitHub Actions ob dogodkih `push` in `pull_request` preveri kodo s TypeScriptom in ESLintom ter izvede enotske teste.

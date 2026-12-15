@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { router } from 'expo-router';
 import { View, Text } from 'react-native';
 import {
   TimelineRow,
@@ -14,12 +15,15 @@ import {
 import { Button } from '../components/Common';
 import { useProfile } from '../data/useAuth';
 import { loadHorses } from '../data/horses';
-import { cancelTask, completeTask, loadTasks, saveNote, saveTask } from '../data/tasks';
+import { cancelTask, completeTask, loadTasks, saveNote, saveTask, submitRequest } from '../data/tasks';
 import type { Horse } from '../logic/horses';
 import {
+  canRequest,
   displayDate,
+  eventTime,
   localDate,
   parseDate,
+  saveOnce,
   shiftDay,
   taskActions,
   taskFields,
@@ -111,29 +115,22 @@ function useTasks(from: string, to: string) {
   return { data, feedback, reload };
 }
 
-function useTaskSave(onConflict?: () => void) {
+export function useTaskSave(onConflict?: () => void, denied = 'Opravilo lahko ustvari samo vodja.') {
   const saving = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function submit(action: () => Promise<void>, success: () => void) {
-    if (saving.current) return;
-    saving.current = true;
-    setBusy(true);
     setError('');
     try {
-      await action();
-      success();
+      await saveOnce(saving, action, success, setBusy);
     } catch (e) {
       // Obstoječe funkcije ob zavrnjeni spremembi sprožijo RAISE EXCEPTION.
       if (e && typeof e === 'object' && 'code' in e && e.code === 'P0001') {
         if (onConflict) onConflict();
-        else setError('Opravilo lahko ustvari samo vodja.');
+        else setError(denied);
       } else {
         setError('Shranjevanje ni uspelo. Preveri povezavo in poskusi znova.');
       }
-    } finally {
-      saving.current = false;
-      setBusy(false);
     }
   }
   const alert = !!error && (
@@ -163,7 +160,10 @@ export function TaskEditor({
   const manager = role === 'vodja';
   const [choices, setChoices] = useState<Horse[] | null | undefined>(horses);
   const [attempt, retry] = useState(0);
-  const { busy, submit, alert } = useTaskSave(onConflict);
+  const { busy, submit, alert } = useTaskSave(
+    onConflict,
+    manager ? undefined : 'Zahtevek lahko oddaš samo za svojega konja.',
+  );
 
   // Bližnjica v zavihku Klub še nima seznama konj.
   useEffect(() => {
@@ -235,19 +235,18 @@ export function TaskEditor({
         <>
           {horse && <HorseMini horse={horse} />}
           {!manager && (
-            <Text style={ui.note}>Oddaja zahtevkov še ni na voljo. Vnos se ne shrani.</Text>
+            <Text style={ui.note}>Opravilo bo na seznamu šele po potrditvi vodje.</Text>
           )}
           <Form
             fields={fields}
             busy={busy}
-            label={manager ? 'Shrani opravilo' : 'Zapri predogled'}
+            label={manager ? 'Shrani opravilo' : 'Oddaj zahtevek'}
             save={(values) => {
-              if (!manager) return close();
               const input = task ? { ...values, konj_id: String(task.konj_id) } : values;
               const result = taskFields(input, choices);
               if (typeof result === 'string') return result;
               void submit(
-                () => saveTask(result, task?.id),
+                () => (manager ? saveTask(result, task?.id) : submitRequest(result)),
                 () => close(result.datum),
               );
             }}
@@ -258,10 +257,6 @@ export function TaskEditor({
       )}
     </Dialog>
   );
-}
-
-function eventTime(value: string) {
-  return new Date(value).toLocaleString('sl-SI');
 }
 
 type DetailProps = {
@@ -439,9 +434,10 @@ export function Tasks() {
   const [filter, set] = useState('Danes');
   const [selected, select] = useState<number>();
   const [creating, create] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
   const { from, to } = taskRange(filter);
   const { data, feedback, reload } = useTasks(from, to);
-  const horses = data?.horses.filter((h) => h.lastnik_id === profile.id);
+  const horses = data?.horses.filter((h) => canRequest(profile, h.lastnik_id));
   const task = data?.tasks.find((t) => t.id === selected);
   const horse = horses?.find((h) => h.id === task?.konj_id);
   return (
@@ -483,7 +479,31 @@ export function Tasks() {
       {task && horse && (
         <Details task={task} horse={horse} close={() => select(undefined)} reload={reload} />
       )}
-      {creating && horses && <TaskEditor horses={horses} day={from} close={() => create(false)} />}
+      {creating && horses && (
+        <TaskEditor
+          horses={horses}
+          day={from}
+          close={(savedDay) => {
+            create(false);
+            if (savedDay) {
+              setSubmitted(true);
+              reload();
+            }
+          }}
+        />
+      )}
+      {submitted && (
+        <Dialog title="Zahtevek je oddan" close={() => setSubmitted(false)}>
+          <Text style={ui.body}>
+            Zahtevek čaka na potrditev vodje. Status lahko preveriš v Sporočilih.
+          </Text>
+          <Action
+            label="Odpri sporočila"
+            kind="dark"
+            run={() => router.setParams({ tab: 'messages' })}
+          />
+        </Dialog>
+      )}
     </>
   );
 }

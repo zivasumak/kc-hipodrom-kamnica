@@ -1,12 +1,11 @@
 import { createContext, useContext, useState } from 'react';
 import { facilities } from './demo';
-import { initialTasks, initialHorses, profiles, clubInfo, initialSessions } from './fixtures';
+import { initialHorses, profiles, clubInfo, initialSessions } from './fixtures';
 import type { Role, Plan } from '../types/demo';
 import type { Facility } from '../types/club';
 
 export function useDemoState(role: Role) {
   const [horses, setHorses] = useState(initialHorses);
-  const [tasks, setTasks] = useState(initialTasks);
   const [places, setPlaces] = useState<Facility[]>(facilities);
   const [sessions, setSessions] = useState(initialSessions);
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -26,8 +25,6 @@ export function useDemoState(role: Role) {
     names: profiles,
     horses,
     setHorses,
-    tasks,
-    setTasks,
     places,
     setPlaces,
     sessions,

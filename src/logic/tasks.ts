@@ -21,6 +21,43 @@ export const taskStatuses: Record<string, string> = {
   preklicano: 'Preklicano',
 };
 
+export const requestStatuses: Record<string, string> = {
+  caka_na_potrditev: 'Čaka na potrditev',
+  potrjeno: 'Potrjeno',
+  zavrnjeno: 'Zavrnjeno',
+};
+
+export function canRequest(profile: Pick<Profile, 'role' | 'id'>, owner: string | null) {
+  return (profile.role === 'clan' || profile.role === 'trener') && owner === profile.id;
+}
+
+export function canDecide(role: Profile['role'], status: string) {
+  return role === 'vodja' && status === 'caka_na_potrditev';
+}
+
+// Drugi dotik lahko prispe, še preden se gumb na zaslonu onemogoči.
+export async function saveOnce(
+  saving: { current: boolean },
+  action: () => Promise<void>,
+  success: () => void,
+  setBusy: (busy: boolean) => void,
+) {
+  if (saving.current) return;
+  saving.current = true;
+  setBusy(true);
+  try {
+    await action();
+    success();
+  } finally {
+    saving.current = false;
+    setBusy(false);
+  }
+}
+
+export function eventTime(value: string) {
+  return new Date(value).toLocaleString('sl-SI');
+}
+
 // DATE in TIME sta lokalni koledarski vrednosti. Le časi dogodkov vsebujejo časovni pas.
 export function localDate(date = new Date()) {
   const month = String(date.getMonth() + 1).padStart(2, '0');

@@ -78,22 +78,12 @@ function MemberArea() {
               <Text style={[ui.bold, { fontSize: 11, flexShrink: 1 }]}>{roles[role]} ▾</Text>
             </Pressable>
             <Pressable
-              accessibilityLabel="Obvestila · demo"
+              accessibilityLabel="Odpri sporočila"
               accessibilityRole="button"
               hitSlop={6}
               onPress={() => go('messages')}
             >
               <Icon name="bell" />
-              <View
-                style={{
-                  position: 'absolute',
-                  right: 1,
-                  width: 7,
-                  height: 7,
-                  borderRadius: 4,
-                  backgroundColor: color.brown,
-                }}
-              />
             </Pressable>
           </View>
           <ScrollView

@@ -1,4 +1,4 @@
-import type { Session, Usage, Task } from '../types/demo';
+import type { Session, Usage } from '../types/demo';
 
 export function clock(n: number) {
   return (
@@ -16,9 +16,6 @@ export function conflict(value: Session, sessions: Session[]) {
 export function timeValue(value: string) {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return NaN;
   return Number(value.slice(0, 2)) + Number(value.slice(3)) / 60;
-}
-export function assigned(t: Task) {
-  return t.status !== 'Čaka na potrditev' && t.status !== 'Zavrnjeno';
 }
 export function stamp() {
   return new Date().toLocaleString('sl-SI');

@@ -11,20 +11,6 @@ export type Horse = {
   care: string;
   friends: string;
 };
-export type Task = {
-  id: string;
-  horse: string;
-  title: string;
-  day: number;
-  time: string;
-  instructions: string;
-  worker: number;
-  request?: boolean;
-  status: 'Čaka na potrditev' | 'Zavrnjeno' | 'Načrtovano' | 'Opravljeno' | 'Preklicano';
-  note?: string;
-  noteAt?: string;
-  stamp?: string;
-};
 export type Usage = { key: string; id: string; day: number; start: number; end: number };
 export type Session = Usage & { name: string; size: number; exclusive: boolean };
 export type Plan = Usage & { role: Role; arrival: number; departure: number; horse: string };

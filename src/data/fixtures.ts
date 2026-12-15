@@ -1,4 +1,4 @@
-import type { Horse, Task, Session } from '../types/demo';
+import type { Horse, Session } from '../types/demo';
 import { sessions } from './demo';
 
 export const roles = {
@@ -60,60 +60,6 @@ export const initialHorses: Horse[] = [
     }),
   )
   .filter((h) => h.name);
-function task(
-  id: string,
-  horse: string,
-  time: string,
-  title: string,
-  status: Task['status'],
-  instructions: string,
-  stamp?: string,
-  worker = 0,
-): Task {
-  return { id, horse, time, title, status, instructions, stamp, worker, day: 14 };
-}
-export const initialTasks: Task[] = [
-  task(
-    '1',
-    '1',
-    '08:00',
-    'Jutranje hranjenje',
-    'Opravljeno',
-    '2 merici sena · preveri vodo',
-    '08:12',
-  ),
-  task('2', '2', '09:00', 'Čiščenje boksa', 'Opravljeno', 'Zamenjaj nastilj', '09:18'),
-  task('3', '4', '10:00', 'Izpust', 'Opravljeno', 'Desni pašnik', '10:12'),
-  task('4', '5', '11:00', 'Krtačenje', 'Opravljeno', 'Priprava na trening', '11:05'),
-  {
-    ...task(
-      '5',
-      '1',
-      '16:30',
-      'Izpust na pašnik',
-      'Načrtovano',
-      'Auroro odpelji v levi izpust. Pred izpustom preveri zaščitne gamaše.',
-    ),
-    note: 'Aurora naj bo danes v levem izpustu.',
-    noteAt: '14. maj · 09:14',
-  },
-  task('6', '2', '17:15', 'Sprehajalec', 'Preklicano', 'Po navodilih lastnice', '11:03'),
-  task('7', '1', '19:00', 'Večerno hranjenje', 'Načrtovano', '2 merici sena · preveri vodo'),
-  task('8', '3', '19:00', 'Večerno hranjenje', 'Načrtovano', 'Preveri vodo'),
-  task('9', '7', '08:00', 'Hranjenje', 'Opravljeno', 'Po navodilih', '08:10', 1),
-  {
-    ...task(
-      '10',
-      '1',
-      '15:00',
-      'Dodatno krtačenje',
-      'Čaka na potrditev',
-      'Prosim za temeljito krtačenje pred popoldanskim treningom.',
-    ),
-    day: 15,
-    request: true,
-  },
-];
 export const initialSessions: Session[] = [
   ...sessions,
   {
