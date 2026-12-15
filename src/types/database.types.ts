@@ -172,6 +172,97 @@ export type Database = {
         }
         Relationships: []
       }
+      opravila: {
+        Row: {
+          datum: string
+          id: number
+          konj_id: number
+          navodila: string
+          opomba_lastnika: string | null
+          opomba_ob: string | null
+          opravil_id: string | null
+          opravljeno_ob: string | null
+          predvideni_cas: string
+          preklical_id: string | null
+          preklicano_ob: string | null
+          status: string
+          ustvaril_id: string
+          vrsta: string
+          zahtevek_id: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          datum: string
+          id?: never
+          konj_id: number
+          navodila: string
+          opomba_lastnika?: string | null
+          opomba_ob?: string | null
+          opravil_id?: string | null
+          opravljeno_ob?: string | null
+          predvideni_cas: string
+          preklical_id?: string | null
+          preklicano_ob?: string | null
+          status?: string
+          ustvaril_id: string
+          vrsta: string
+          zahtevek_id?: number | null
+        }
+        Update: {
+          datum?: string
+          id?: never
+          konj_id?: number
+          navodila?: string
+          opomba_lastnika?: string | null
+          opomba_ob?: string | null
+          opravil_id?: string | null
+          opravljeno_ob?: string | null
+          predvideni_cas?: string
+          preklical_id?: string | null
+          preklicano_ob?: string | null
+          status?: string
+          ustvaril_id?: string
+          vrsta?: string
+          zahtevek_id?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "opravila_konj_id_fkey"
+            columns: ["konj_id"]
+            isOneToOne: false
+            referencedRelation: "konji"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "opravila_opravil_id_fkey"
+            columns: ["opravil_id"]
+            isOneToOne: false
+            referencedRelation: "uporabniki"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "opravila_preklical_id_fkey"
+            columns: ["preklical_id"]
+            isOneToOne: false
+            referencedRelation: "uporabniki"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "opravila_ustvaril_id_fkey"
+            columns: ["ustvaril_id"]
+            isOneToOne: false
+            referencedRelation: "uporabniki"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "opravila_zahtevek_id_fkey"
+            columns: ["zahtevek_id"]
+            isOneToOne: true
+            referencedRelation: "zahtevki_opravil"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organizirani_termini: {
         Row: {
           datum: string
@@ -246,11 +337,97 @@ export type Database = {
         }
         Relationships: []
       }
+      zahtevki_opravil: {
+        Row: {
+          datum: string
+          id: number
+          konj_id: number
+          navodila: string
+          odloceno_ob: string | null
+          odlocil_id: string | null
+          predlagatelj_id: string
+          predvideni_cas: string
+          status: string
+          ustvarjeno_ob: string
+          vrsta: string
+        }
+        ComputedFields: never
+        Insert: {
+          datum: string
+          id?: never
+          konj_id: number
+          navodila: string
+          odloceno_ob?: string | null
+          odlocil_id?: string | null
+          predlagatelj_id: string
+          predvideni_cas: string
+          status?: string
+          ustvarjeno_ob?: string
+          vrsta: string
+        }
+        Update: {
+          datum?: string
+          id?: never
+          konj_id?: number
+          navodila?: string
+          odloceno_ob?: string | null
+          odlocil_id?: string | null
+          predlagatelj_id?: string
+          predvideni_cas?: string
+          status?: string
+          ustvarjeno_ob?: string
+          vrsta?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "zahtevki_opravil_konj_id_fkey"
+            columns: ["konj_id"]
+            isOneToOne: false
+            referencedRelation: "konji"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "zahtevki_opravil_odlocil_id_fkey"
+            columns: ["odlocil_id"]
+            isOneToOne: false
+            referencedRelation: "uporabniki"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "zahtevki_opravil_predlagatelj_id_fkey"
+            columns: ["predlagatelj_id"]
+            isOneToOne: false
+            referencedRelation: "uporabniki"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      imena_pri_opravilih: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          ime: string
+        }[]
+      }
+      oddaj_zahtevek: {
+        Args: {
+          p_datum: string
+          p_konj_id: number
+          p_navodila: string
+          p_predvideni_cas: string
+          p_vrsta: string
+        }
+        Returns: number
+      }
+      odloci_o_zahtevku: {
+        Args: { p_potrdi: boolean; p_zahtevek_id: number }
+        Returns: undefined
+      }
       pregled_zasedenosti: {
         Args: { p_datum: string }
         Returns: {
@@ -264,6 +441,32 @@ export type Database = {
           zacetek: string
         }[]
       }
+      preklici_opravilo: { Args: { p_opravilo_id: number }; Returns: undefined }
+      shrani_opombo_lastnika: {
+        Args: { p_opomba: string; p_opravilo_id: number }
+        Returns: undefined
+      }
+      uredi_opravilo: {
+        Args: {
+          p_datum: string
+          p_navodila: string
+          p_opravilo_id: number
+          p_predvideni_cas: string
+          p_vrsta: string
+        }
+        Returns: undefined
+      }
+      ustvari_opravilo: {
+        Args: {
+          p_datum: string
+          p_konj_id: number
+          p_navodila: string
+          p_predvideni_cas: string
+          p_vrsta: string
+        }
+        Returns: number
+      }
+      zakljuci_opravilo: { Args: { p_opravilo_id: number }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

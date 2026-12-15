@@ -17,8 +17,8 @@ Podatke bova shranjevali v **Supabase PostgreSQL**. Za zdaj so določene glavne 
 | **Napoved uporabe objekta** | ID, dnevni načrt, objekt, začetek in konec uporabe, po potrebi konj | Posamezna uporaba objekta v okviru dnevnega načrta. |
 | **Organizirani termin** | ID, vrsta (trening/jahalna šola), datum, začetek, konec, objekt, trener/inštruktor, ekskluzivnost, po potrebi število udeležencev | Skupen zapis za treninge in jahalno šolo. |
 | **Prisotnost** | ID, uporabnik, dejanski prihod in odhod | Evidenca ročno označene prisotnosti na klubu. |
-| **Opravilo** | ID, konj, vrsta, predvideni datum in čas, navodila, status, izvajalec in čas izvedbe, lastnikova opomba in čas opombe, kdo in kdaj je opravilo preklical | Posamezno opravilo za oskrbo konja. |
-| **Zahteva za novo opravilo** | ID, konj, predlagatelj, vrsta, navodila, predvideni čas, status, odločitev vodje in čas odločitve | Predlog lastnika, ki postane opravilo šele po potrditvi vodje. |
+| **Opravilo** | ID, konj, vrsta, datum in čas, navodila, status, ustvarjalec, morebitni zahtevek, opomba lastnika, izvedba in preklic | Posamezno opravilo za oskrbo konja. |
+| **Zahtevek za opravilo** | ID, konj, predlagatelj, vrsta, datum in čas, navodila, status, čas oddaje, odločitev vodje in čas odločitve | Predlog lastnika, ki postane opravilo šele po potrditvi vodje. |
 
 Vsaka entiteta bo imela svoj identifikator (**ID**). Povezane podatke bova hranili prek identifikatorjev, ne s ponavljanjem istih podatkov v več tabelah.
 
@@ -53,9 +53,25 @@ RLS dovoljuje članu in trenerju pregled, dodajanje in urejanje samo svojih konj
 
 Fotografije (JPEG, PNG ali WebP) so v zasebnem prostoru Supabase Storage `fotografije-konj`. Stolpec `fotografija` vsebuje pot `<id konja>/fotografija` ali `NULL`. Aplikacija po shranitvi konja naloži sliko na to pot in jo ob zamenjavi prepiše. Za prikaz pridobi podpisano povezavo, ki velja pet minut. Politike na `storage.objects` preverijo ID konja v poti. Sliko lahko pregledujejo vsi, ki vidijo konja, naloži ali zamenja pa jo lahko le oseba s pravico urejanja tega konja.
 
-Pri **še neizvedenem opravilu** svojega konja lahko lastnik neposredno doda ali spremeni opombo oziroma opravilo prekliče. Shrani se tudi čas opombe oziroma preklica. Že opravljenega opravila ni mogoče preklicati.
+#### Opravila in zahtevki za opravila
 
-Za **novo opravilo** lastnik najprej odda zahtevo. Vodja jo potrdi ali zavrne. Šele po potrditvi se novo opravilo pojavi na konjarjevem seznamu. Ko konjar opravilo zaključi, se shranita izvajalec in čas izvedbe.
+Tabeli `opravila` in `zahtevki_opravil` imata samodejni primarni ključ `id` (BIGINT IDENTITY). Obvezni so `konj_id` (BIGINT → `konji.id`), `vrsta` (TEXT), `datum` (DATE), `predvideni_cas` (TIME), `navodila` (TEXT z vsaj enim znakom, ki ni beli znak) in `status` (TEXT). Dovoljene vrste so `hranjenje`, `ciscenje_boksa`, `izpust`, `sprehajalka`, `krtacenje`, `posebna_nega` in `drugo`. Datum je lahko tudi v preteklosti.
+
+Uporabniški ID-ji so UUID s sklicem na `uporabniki.id`. Baza določi uporabnika iz `auth.uid()` in vse čase dogodkov (TIMESTAMPTZ). Vsi tuji ključi obeh tabel uporabljajo `ON DELETE RESTRICT`.
+
+- **Zahtevek** ima obvezni polji `predlagatelj_id` in `ustvarjeno_ob`. Pri privzetem statusu `caka_na_potrditev` sta `odlocil_id` in `odloceno_ob` prazna (`NULL`), pri `potrjeno` ali `zavrnjeno` pa sta oba obvezna. Odločitev je dokončna.
+- **Opravilo** ima obvezen `ustvaril_id` vodje. Neobvezna `opomba_lastnika` (TEXT) in `opomba_ob` sta izpolnjena skupaj. Privzeto je opravilo `nacrtovano` brez izvedbe ali preklica. Pri `opravljeno` sta izpolnjena samo podatka o izvedbi (`opravil_id`, `opravljeno_ob`), pri `preklicano` samo podatka o preklicu (`preklical_id`, `preklicano_ob`). Obe končni stanji preprečita nadaljnje spremembe.
+- **Povezava** `opravila.zahtevek_id` (BIGINT UNIQUE → `zahtevki_opravil.id`) je pri neposredno ustvarjenem opravilu `NULL`. Potrditev ustvari eno povezano opravilo, zavrnitev nobenega.
+
+RLS dovoljuje pregled opravil za konje, ki jih uporabnik vidi po pravilih tabele `konji`. Član in trener vidita svoje zahtevke, vodja vse, konjar nobenega. Aplikacija lahko tabeli neposredno le bere. Zapisovanje je dovoljeno samo prek funkcij RPC s prijavo in ustreznim profilom. Brisanje ni dovoljeno.
+
+| Funkcija | Kdo jo lahko uporabi in kaj naredi |
+|---|---|
+| `ustvari_opravilo`, `uredi_opravilo` | Vodja ustvari opravilo za poljubnega konja ali pri načrtovanem opravilu spremeni vrsto, datum, čas in navodila. |
+| `oddaj_zahtevek`, `shrani_opombo_lastnika` | Član ali trener za svojega konja odda zahtevek ali doda oziroma spremeni opombo pri načrtovanem opravilu. |
+| `preklici_opravilo`, `zakljuci_opravilo` | Načrtovano opravilo lahko prekliče lastnik konja ali vodja. Izvedbo lahko zabeleži konjar ali vodja, ki je opravilo izvedel. |
+| `odloci_o_zahtevku` | Vodja potrdi ali zavrne čakajoči zahtevek. Zaklep vrstice prepreči dvojno odločitev. Nastanek opravila in potrditev se shranita v isti transakciji. |
+| `imena_pri_opravilih` | Vrne le `id` in `ime` izvajalcev vidnih opravil, vodji tudi predlagateljev zahtevkov. |
 
 ### Uporabniške pravice
 
@@ -70,6 +86,6 @@ Pred izdelavo dejanske baze morava potrditi:
 - katere objekte bo vseboval tloris, njihove položaje in kapacitete;
 - kako natančno se šteje zasedenost pri različnih vrstah objektov;
 - dokončen način zapisa uporabniških vlog;
-- pravila za popravljanje že zabeleženih izvedb opravil in ravnanje ob brisanju objekta, ki je že povezan z načrti ali termini.
+- ravnanje ob brisanju objekta, ki je že povezan z načrti ali termini.
 
 To je **začetni podatkovni model**, zato še ne vsebuje SQL ukazov ali končne sheme baze. Med razvojem ga bova dopolnjevali glede na potrjena pravila in dejansko implementacijo.
