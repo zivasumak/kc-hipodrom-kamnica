@@ -226,7 +226,7 @@ export function Club() {
         <Row icon="tasks" title="Novo opravilo" run={() => set('Opravilo')} />
       </View>
       {panel === 'Opravilo' ? (
-        <TaskEditor close={close} manager />
+        <TaskEditor close={close} />
       ) : (
         !!panel && (
           <Dialog title={panel} close={close}>

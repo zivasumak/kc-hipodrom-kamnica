@@ -40,6 +40,14 @@ Ob prvem zagonu v korenu projekta kopiraj `.env.example` v `.env.local`. V [Supa
 
 Vrednosti `EXPO_PUBLIC_*` so vidne v aplikaciji, zato uporabi samo javni ključ. Git ignorira `.env.local`. Po spremembi nastavitev znova naloži aplikacijo.
 
+Za preizkus opravil (#43) uporabi lokalni Supabase z migracijo `20261215160818_opravila.sql`. Za en zagon v emulatorju Android lahko v terminalu izpustiš nalaganje datotek `.env` in uporabiš lokalni javni ključ `Publishable` iz `supabase status`.
+
+```bash
+EXPO_NO_DOTENV=1 EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY="<lokalni javni ključ>" npx expo start --clear
+```
+
+Za brskalnik uporabi naslov `http://127.0.0.1:54321`. Za telefon v istem omrežju uporabi lokalni IP računalnika namesto `10.0.2.2`.
+
 ### Zagon aplikacije
 
 Razvojni strežnik zaženemo z ukazom:
@@ -90,6 +98,7 @@ Nov primer dodaj v ustrezno datoteko v mapi `tests/` ali ustvari datoteko `ime.t
 ### Preizkus API-ja s prijavljeno sejo
 
 V lokalnem odjemalcu HTTP uporabi osnovni URL iz `.env.local`. Vsem zahtevam dodaj glavo `apikey: <javni ključ>`, zahtevama POST pa še `Content-Type: application/json`. Gesel in žetonov ne shranjuj v projekt.
+Za lokalni Supabase v odjemalcu HTTP na računalniku uporabi `http://127.0.0.1:54321`. Vsem zahtevam dodaj glavo `apikey: <javni ključ>`, zahtevama POST pa še `Content-Type: application/json`. Gesel in žetonov ne shranjuj v projekt.
 
 1. `POST /auth/v1/token?grant_type=password` s telesom `{"email":"<testni e-naslov>","password":"<geslo>"}`. Iz odgovora vzemi `user.id` in za vse naslednje zahteve nastavi `Authorization: Bearer <access_token>`.
 2. `GET /rest/v1/uporabniki?select=id,ime,vloga` mora vrniti samo en profil z istim `id` in pričakovano vlogo.
@@ -104,3 +113,4 @@ Projektna dokumentacija je v mapi [`dokumentacija`](./dokumentacija/). V njej so
 ## Trenutno stanje
 
 Skupni odjemalec Supabase uporablja generirane TypeScript tipe sheme `public`. [Tloris A01](./dokumentacija/a01.md) uporablja Supabase. Ločeni prototipi načrtovanja in urejanja objektov še uporabljajo demonstracijske podatke in tlorisa ne spreminjajo. GitHub Actions ob dogodkih `push` in `pull_request` preveri kodo s TypeScriptom in ESLintom ter izvede enotske teste.
+Skupni odjemalec Supabase uporablja generirane TypeScript tipe sheme `public`. Prijava, profili konj in upravljanje opravil uporabljajo podatke iz Supabase. Sporočila so še predstavitvena. Oddaja in obdelava zahtevkov za nova opravila sledita v #44. GitHub Actions ob dogodkih `push` in `pull_request` preveri kodo s TypeScriptom in ESLintom ter izvede enotske teste.

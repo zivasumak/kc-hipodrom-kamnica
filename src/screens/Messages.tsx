@@ -28,7 +28,7 @@ export function Messages() {
     select(undefined);
     Alert.alert(
       approved ? 'Zahtevek potrjen' : 'Zahtevek zavrnjen',
-      approved ? 'Opravilo je na seznamu konjarja.' : 'Zahtevek ni postal opravilo.',
+      'Predstavitev · seznam dejanskih opravil se ni spremenil.',
     );
   }
   return (
@@ -68,7 +68,7 @@ export function Messages() {
           ))}
       </View>
       <Text style={ui.note}>
-        Zahtevki se obdelajo lokalno. Sporočila in obvestila so samo predstavitev.
+        Zahtevki, sporočila in obvestila so samo predstavitev.
       </Text>
       {notice && (
         <Dialog title={notice.title} close={() => open(undefined)}>
@@ -77,7 +77,7 @@ export function Messages() {
         </Dialog>
       )}
       {selected && (
-        <Dialog title="Zahtevek za opravilo" close={() => select(undefined)}>
+        <Dialog title="Zahtevek za opravilo · demo" close={() => select(undefined)}>
           <Text style={ui.eyebrow}>
             Zahteva · {horses.find((h) => h.id === selected.horse)?.name}
           </Text>
