@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  canDecide,
+  canRequest,
   chronological,
   displayDate,
   localDate,
   parseDate,
+  requestStatuses,
+  saveOnce,
   shiftDay,
   taskActions,
   taskFields,
@@ -149,4 +153,62 @@ test('Pri obeh končnih statusih so vsa dejanja onemogočena', () => {
       assert.deepEqual(taskActions({ id: 'jaz', role }, 'jaz', status), none);
     }
   }
+});
+
+test('Zahtevek lahko odda le član ali trener za svojega konja', () => {
+  const choices = [
+    { id: 5, ime: 'Luna', lastnik_id: 'drugi' },
+    { id: 7, ime: 'Luna', lastnik_id: 'jaz' },
+    { id: 8, ime: 'Luna', lastnik_id: null },
+  ];
+  for (const role of ['clan', 'trener', 'konjar', 'vodja'] as const) {
+    const own = choices.filter((h) => canRequest({ id: 'jaz', role }, h.lastnik_id));
+    assert.deepEqual(own.map((h) => h.id), role === 'clan' || role === 'trener' ? [7] : []);
+    assert.equal(typeof taskFields({ ...form, konj_id: '5' }, own), 'string');
+  }
+});
+
+test('Zahtevek tudi po potrditvi prikazuje svoj status, ločen od statusa opravila', () => {
+  assert.equal(requestStatuses.caka_na_potrditev, 'Čaka na potrditev');
+  assert.equal(requestStatuses.potrjeno, 'Potrjeno');
+  assert.equal(requestStatuses.zavrnjeno, 'Zavrnjeno');
+});
+
+test('Samo vodja lahko odloča in le dokler zahtevek čaka na potrditev', () => {
+  for (const role of ['clan', 'trener', 'konjar', 'vodja'] as const) {
+    assert.equal(canDecide(role, 'caka_na_potrditev'), role === 'vodja');
+    assert.equal(canDecide(role, 'potrjeno'), false);
+    assert.equal(canDecide(role, 'zavrnjeno'), false);
+  }
+});
+
+test('Dvojni dotik sproži en zapis in eno osvežitev šele po uspehu', async () => {
+  const saving = { current: false };
+  const events: string[] = [];
+  const busy = (value: boolean) => events.push(value ? 'začetek' : 'konec');
+  const reload = () => events.push('osveži');
+  const save = async () => {
+    events.push('zapis');
+  };
+  const first = saveOnce(saving, save, reload, busy);
+  const second = saveOnce(saving, save, reload, busy);
+  assert.deepEqual(events, ['začetek', 'zapis']);
+  await Promise.all([first, second]);
+  assert.deepEqual(events, ['začetek', 'zapis', 'osveži', 'konec']);
+});
+
+test('Napaka ne sproži potrditve uspeha in dovoljuje ponoven poskus', async () => {
+  const saving = { current: false };
+  let saved = 0;
+  const success = () => saved++;
+  const states: boolean[] = [];
+  const busy = (value: boolean) => states.push(value);
+  const fail = async () => {
+    throw new Error('Povezava');
+  };
+  await assert.rejects(saveOnce(saving, fail, success, busy), /Povezava/);
+  assert.equal(saved, 0);
+  assert.deepEqual(states, [true, false]);
+  await saveOnce(saving, () => Promise.resolve(), success, busy);
+  assert.equal(saved, 1);
 });
