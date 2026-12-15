@@ -9,13 +9,6 @@ export const color = {
   muted: '#706d69',
 };
 
-export const states = {
-  free: { label: 'Prosto', fill: '#dfe4d9', border: '#909987', ink: '#34402e' },
-  busy: { label: 'Zasedeno', fill: '#eee2d5', border: '#b99472', ink: '#644c39' },
-  over: { label: 'Preseženo', fill: '#edddda', border: '#b36a5e', ink: '#713e36' },
-  exclusive: { label: 'Rezervirano', fill: '#dfdce3', border: '#786c82', ink: '#4e4555' },
-};
-
 export const ui = StyleSheet.create({
   page: { flex: 1, backgroundColor: color.paper },
   column: { width: '100%', maxWidth: 560, alignSelf: 'center', gap: 16 },
