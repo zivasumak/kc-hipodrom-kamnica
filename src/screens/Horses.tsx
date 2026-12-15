@@ -10,19 +10,16 @@ import { ui, color } from '../theme';
 import { canEditHorse, horseFields, type Horse } from '../logic/horses';
 import { initials } from '../logic/schedule';
 
-// Obstoječa opravila še uporabljajo predstavitvene konje.
-export { HorseMini } from '../components/DemoHorse';
-
 const boxOptions = [
   { value: '', label: 'Brez boksa' },
   ...Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: `Boks ${i + 1}` })),
 ];
 
-function horseCaption(horse: Horse) {
+export function horseCaption(horse: Horse) {
   return [horse.pasma, horse.letnica_rojstva].filter(Boolean).join(' · ');
 }
 
-function HorsePhoto({ horse, size }: { horse?: Horse; size?: number }) {
+export function HorsePhoto({ horse, size }: { horse?: Horse; size?: number }) {
   const [uri, setUri] = useState('');
   const [failed, setFailed] = useState(false);
   useEffect(() => {

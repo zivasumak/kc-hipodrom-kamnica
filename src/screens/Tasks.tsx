@@ -1,7 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View, Text } from 'react-native';
-import { useDemo } from '../data/store';
-import { employees } from '../data/fixtures';
 import {
   TimelineRow,
   Action,
@@ -11,340 +9,613 @@ import {
   Row,
   Tag,
   Title,
-  dateField,
+  type Field,
 } from '../components/Controls';
 import { Button } from '../components/Common';
-import { HorseMini } from './Horses';
+import { useProfile } from '../data/useAuth';
+import { loadHorses } from '../data/horses';
+import { cancelTask, completeTask, loadTasks, saveNote, saveTask } from '../data/tasks';
+import type { Horse } from '../logic/horses';
+import {
+  displayDate,
+  localDate,
+  parseDate,
+  shiftDay,
+  taskActions,
+  taskFields,
+  taskProgress,
+  taskRange,
+  taskStatuses,
+  taskTypes,
+  type Task,
+} from '../logic/tasks';
+import { horseCaption, HorsePhoto } from './Horses';
 import { ui, color } from '../theme';
-import { assigned, initials, stamp, timeValue } from '../logic/schedule';
-import type { Task } from '../types/demo';
+
+function horseLabel(horse: Horse) {
+  const box = horse.boks ? 'Boks ' + horse.boks : 'Brez boksa';
+  return [horse.ime, horse.lastnik_id === null ? 'Klubski' : 'Zasebni', box, '#' + horse.id].join(
+    ' · ',
+  );
+}
+
+function HorseMini({ horse }: { horse: Horse }) {
+  const caption = horseCaption(horse);
+  return (
+    <View style={ui.row}>
+      <HorsePhoto horse={horse} size={50} />
+      <View style={{ flex: 1 }}>
+        <Text style={ui.bold}>{horseLabel(horse)}</Text>
+        {!!caption && <Text style={ui.note}>{caption}</Text>}
+      </View>
+    </View>
+  );
+}
+
+function useTasks(from: string, to: string) {
+  const { role } = useProfile();
+  const [attempt, retry] = useState(0);
+  const [warning, setWarning] = useState<{ from: string; to: string }>();
+  if (warning && (warning.from !== from || warning.to !== to)) setWarning(undefined);
+  type Data = { tasks: Task[]; horses: Horse[] };
+  const key = `${from}/${to}/${attempt}`;
+  const [result, setResult] = useState<{ key: string; data: Data | null }>();
+  const data = result?.key === key ? result.data : undefined;
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([loadHorses(), loadTasks(from, to)]).then(
+      ([horses, tasks]) => {
+        if (active) setResult({ key, data: { horses, tasks } });
+      },
+      () => {
+        if (active) setResult({ key, data: null });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [from, to, key]);
+
+  function reload(conflict = false) {
+    setWarning(conflict ? { from, to } : undefined);
+    retry((n) => n + 1);
+  }
+
+  const conflict = warning && (
+    <Text accessibilityRole="alert" style={ui.bold}>
+      Sprememba ni dovoljena ali pa opravilo ni več načrtovano. Preveri osveženi seznam.
+    </Text>
+  );
+  const feedback = (
+    <>
+      {conflict && role === 'konjar' ? (
+        <Dialog title="Izvedba ni bila shranjena" close={() => setWarning(undefined)}>
+          {conflict}
+        </Dialog>
+      ) : (
+        conflict
+      )}
+      {data === null ? (
+        <View style={[ui.card, { width: '100%' }]}>
+          <Text style={ui.note}>Opravil ni mogoče naložiti. Preveri povezavo.</Text>
+          <Action label="Poskusi znova" run={() => reload()} />
+        </View>
+      ) : !data ? (
+        <Text style={ui.note}>Nalagam opravila …</Text>
+      ) : (
+        <Action label="Osveži seznam" run={() => reload()} />
+      )}
+    </>
+  );
+  return { data, feedback, reload };
+}
+
+function useTaskSave(onConflict?: () => void) {
+  const saving = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function submit(action: () => Promise<void>, success: () => void) {
+    if (saving.current) return;
+    saving.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      await action();
+      success();
+    } catch (e) {
+      // Obstoječe funkcije ob zavrnjeni spremembi sprožijo RAISE EXCEPTION.
+      if (e && typeof e === 'object' && 'code' in e && e.code === 'P0001') {
+        if (onConflict) onConflict();
+        else setError('Opravilo lahko ustvari samo vodja.');
+      } else {
+        setError('Shranjevanje ni uspelo. Preveri povezavo in poskusi znova.');
+      }
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
+  }
+  const alert = !!error && (
+    <Text accessibilityRole="alert" style={{ color: '#a03d32' }}>
+      {error}
+    </Text>
+  );
+  return { busy, submit, alert, clearError: () => setError('') };
+}
+
+const types = Object.entries(taskTypes).map(([value, label]) => ({ value, label }));
 
 export function TaskEditor({
   close,
   task,
-  manager = false,
+  day = localDate(),
+  horses,
+  onConflict,
 }: {
-  close: () => void;
+  close: (savedDay?: string) => void;
   task?: Task;
-  manager?: boolean;
+  day?: string;
+  horses?: Horse[];
+  onConflict?: () => void;
 }) {
-  const { role, horses, tasks, setTasks } = useDemo();
-  const choices = horses.filter((h) => manager || h.owner === role);
+  const { role } = useProfile();
+  const manager = role === 'vodja';
+  const [choices, setChoices] = useState<Horse[] | null | undefined>(horses);
+  const [attempt, retry] = useState(0);
+  const { busy, submit, alert } = useTaskSave(onConflict);
+
+  // Bližnjica v zavihku Klub še nima seznama konj.
+  useEffect(() => {
+    if (horses) return;
+    let active = true;
+    loadHorses().then(
+      (rows) => {
+        if (active) setChoices(rows);
+      },
+      () => {
+        if (active) setChoices(null);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [horses, attempt]);
+
+  const fields: Field[] = [
+    [
+      'vrsta',
+      'Vrsta opravila',
+      task?.vrsta ?? '',
+      {
+        dropdown: [{ value: '', label: 'Izberi vrsto' }, ...types],
+      },
+    ],
+    ['datum', 'Datum · DD.MM.LLLL', displayDate(task?.datum ?? day)],
+    ['predvideni_cas', 'Čas · HH:MM', task?.predvideni_cas.slice(0, 5) ?? '15:00'],
+    ['navodila', 'Navodila', task?.navodila ?? '', 'long'],
+  ];
+  if (!task && choices) {
+    fields.unshift([
+      'konj_id',
+      'Konj',
+      '',
+      {
+        dropdown: [
+          { value: '', label: 'Izberi konja' },
+          ...choices.map((h) => ({ value: String(h.id), label: horseLabel(h) })),
+        ],
+      },
+    ]);
+  }
+  const horse = choices?.find((h) => h.id === task?.konj_id);
   return (
     <Dialog
       title={task ? 'Uredi opravilo' : manager ? 'Novo opravilo' : 'Zahtevek za opravilo'}
-      close={close}
+      close={() => {
+        if (!busy) close();
+      }}
     >
-      <Form
-        fields={[
-          [
-            'horse',
-            'Konj',
-            choices.find((h) => h.id === task?.horse)?.name ?? choices[0].name,
-            choices.map((h) => h.name),
-          ],
-          [
-            'title',
-            'Vrsta opravila',
-            task?.title ?? 'Dodatno krtačenje',
-            [
-              'Dodatno krtačenje',
-              'Izpust',
-              'Sprehajalec',
-              'Hranjenje',
-              'Čiščenje boksa',
-              ...(task ? [task.title] : []),
-            ].filter((v, i, a) => a.indexOf(v) === i),
-          ],
-          dateField(task?.day ?? (manager ? 14 : 15)),
-          ['time', 'Čas · HH:MM', task?.time ?? '15:00'],
-          ['instructions', 'Navodila', task?.instructions ?? '', 'long'],
-        ]}
-        save={(v) => {
-          if (!Number.isFinite(timeValue(v.time)) || !v.instructions)
-            return 'Vnesi veljavno uro in navodila.';
-          const item: Task = {
-            ...task,
-            request: task?.request ?? !manager,
-            id: task?.id ?? String(Date.now()),
-            horse: choices.find((h) => h.name === v.horse)!.id,
-            title: v.title,
-            day: +v.day,
-            time: v.time,
-            instructions: v.instructions,
-            worker: task?.worker ?? 0,
-            status: manager ? 'Načrtovano' : 'Čaka na potrditev',
-          };
-          setTasks(task ? tasks.map((t) => (t === task ? item : t)) : [...tasks, item]);
-          close();
-        }}
-        label={manager ? 'Shrani opravilo' : 'Pošlji zahtevek'}
-      >
-        <Text style={ui.note}>
-          {manager
-            ? 'Dodeljeno konjarju v demo izmeni.'
-            : 'Zahtevek bo v Sporočilih čakal na potrditev vodje.'}
-        </Text>
-      </Form>
+      {choices === null ? (
+        <>
+          <Text style={ui.note}>Konjev ni mogoče naložiti. Preveri povezavo.</Text>
+          <Action
+            label="Poskusi znova"
+            run={() => {
+              setChoices(undefined);
+              retry((n) => n + 1);
+            }}
+          />
+        </>
+      ) : !choices ? (
+        <Text style={ui.note}>Nalagam konje …</Text>
+      ) : !choices.length ? (
+        <Text style={ui.note}>Ni še dodanih konj.</Text>
+      ) : (
+        <>
+          {horse && <HorseMini horse={horse} />}
+          {!manager && (
+            <Text style={ui.note}>Oddaja zahtevkov še ni na voljo. Vnos se ne shrani.</Text>
+          )}
+          <Form
+            fields={fields}
+            busy={busy}
+            label={manager ? 'Shrani opravilo' : 'Zapri predogled'}
+            save={(values) => {
+              if (!manager) return close();
+              const input = task ? { ...values, konj_id: String(task.konj_id) } : values;
+              const result = taskFields(input, choices);
+              if (typeof result === 'string') return result;
+              void submit(
+                () => saveTask(result, task?.id),
+                () => close(result.datum),
+              );
+            }}
+          >
+            {alert}
+          </Form>
+        </>
+      )}
     </Dialog>
   );
 }
-function Details({ task, close }: { task: Task; close: () => void }) {
-  const { role, tasks, setTasks, horses, names } = useDemo();
-  const horse = horses.find((h) => h.id === task.horse)!;
-  const [mode, set] = useState('');
-  const pending = task.status === 'Načrtovano';
-  function change(fields: Partial<Task>) {
-    setTasks(tasks.map((t) => (t === task ? { ...task, ...fields } : t)));
-    close();
+
+function eventTime(value: string) {
+  return new Date(value).toLocaleString('sl-SI');
+}
+
+type DetailProps = {
+  task: Task;
+  horse: Horse;
+  reload: (conflict?: boolean) => void;
+  close?: () => void;
+  saved?: (day: string) => void;
+};
+
+function Details({ task, horse, reload, close, saved }: DetailProps) {
+  const profile = useProfile();
+  const allowed = taskActions(profile, horse.lastnik_id, task.status);
+  const [mode, set] = useState<'view' | 'note' | 'edit' | 'cancel'>('view');
+  function refresh(conflict = false) {
+    close?.();
+    reload(conflict);
   }
-  if (mode === 'edit') return <TaskEditor manager task={task} close={close} />;
-  return (
-    <Dialog title={task.title} close={close}>
-      <HorseMini horse={horse} />
-      <Tag value={task.status} />
-      <Row
-        title={task.day + '. maj · ' + task.time}
-        sub={'Izvaja · ' + (task.worker ? employees[task.worker] : names.konjar)}
+  const onConflict = () => refresh(true);
+  const { busy, submit, alert, clearError } = useTaskSave(onConflict);
+  const title = taskTypes[task.vrsta];
+  const time = task.predvideni_cas.slice(0, 5);
+  const status = <Tag value={taskStatuses[task.status]} />;
+  if (mode === 'edit' && allowed.edit) {
+    return (
+      <TaskEditor
+        task={task}
+        horses={[horse]}
+        close={(date) => (date ? saved?.(date) : close?.())}
+        onConflict={onConflict}
       />
-      <Row title="Navodila" sub={task.instructions} />
-      {!!task.note && <Row title={'Opomba lastnika · ' + task.noteAt} sub={task.note} />}
-      {!!task.stamp && (
-        <Text style={ui.note}>
-          {task.status === 'Načrtovano' ? 'Potrjeno' : task.status} · {task.stamp}
+    );
+  }
+  if (mode === 'cancel' && allowed.cancel) {
+    return (
+      <Dialog
+        title="Prekliči opravilo?"
+        close={() => {
+          if (!busy) set('view');
+        }}
+      >
+        <Text style={ui.body}>
+          {horse.ime} · {title} · {displayDate(task.datum)} · {time}
+        </Text>
+        <Text style={ui.note}>Preklica ni mogoče razveljaviti.</Text>
+        {alert}
+        {busy ? (
+          <Text style={ui.note}>Preklicujem …</Text>
+        ) : (
+          <>
+            <Action
+              label="Potrdi preklic"
+              kind="danger"
+              run={() => submit(() => cancelTask(task.id), refresh)}
+            />
+            <Action label="Nazaj" run={() => set('view')} />
+          </>
+        )}
+      </Dialog>
+    );
+  }
+  const content = (
+    <>
+      {close ? (
+        <View style={ui.row}>
+          <Text style={ui.bold}>
+            {displayDate(task.datum)} · {time}
+          </Text>
+          {status}
+        </View>
+      ) : (
+        <>
+          <View style={[ui.row, { justifyContent: 'space-between' }]}>
+            <Text style={ui.bold}>{time}</Text>
+            {status}
+          </View>
+          <Text style={ui.section}>{title}</Text>
+        </>
+      )}
+      <HorseMini horse={horse} />
+      {!!task.preklicano_ob && (
+        <Text style={[ui.bold, { color: '#9e4335' }]}>
+          Preklicano · {task.preklical_id === horse.lastnik_id ? 'Lastnik konja' : 'Vodja'} ·{' '}
+          {eventTime(task.preklicano_ob)}
+          {'\n'}Opravila ni dovoljeno izvesti.
         </Text>
       )}
-      {pending &&
-        role === horse.owner &&
-        role !== 'vodja' &&
+      <Row title="Navodila" sub={task.navodila} />
+      {!!task.opomba_lastnika && (
+        <View style={[ui.card, { backgroundColor: '#f6efe5' }]}>
+          <Text style={ui.bold}>
+            Opomba lastnika · {task.opomba_ob && eventTime(task.opomba_ob)}
+          </Text>
+          <Text style={ui.body}>{task.opomba_lastnika}</Text>
+        </View>
+      )}
+      {profile.role === 'konjar' && (
+        <View style={{ gap: 5 }}>
+          {!!horse.prehrana && <Text style={ui.note}>Prehrana · {horse.prehrana}</Text>}
+          {!!horse.navodila_izpust && <Text style={ui.note}>Izpust · {horse.navodila_izpust}</Text>}
+          {!!horse.navodila_sprehajalka && (
+            <Text style={ui.note}>Sprehajalka · {horse.navodila_sprehajalka}</Text>
+          )}
+          {!!horse.kompatibilnost && (
+            <Text style={ui.note}>Združljivost · {horse.kompatibilnost}</Text>
+          )}
+          {!!horse.posebna_nega && <Text style={ui.bold}>Posebna nega · {horse.posebna_nega}</Text>}
+          {!!horse.opombe && <Text style={ui.bold}>Opombe in opozorila · {horse.opombe}</Text>}
+        </View>
+      )}
+      {!!task.performer && !!task.opravljeno_ob && (
+        <Row title="Izvedba" sub={task.performer + ' · ' + eventTime(task.opravljeno_ob)} />
+      )}
+      {profile.role === 'konjar' && (busy || alert) ? (
+        <Dialog
+          title={busy ? 'Shranjujem izvedbo …' : 'Napaka pri shranjevanju'}
+          close={() => {
+            if (!busy) clearError();
+          }}
+        >
+          <Text style={ui.body}>
+            {horse.ime} · {title} · {time}
+          </Text>
+          {alert}
+        </Dialog>
+      ) : (
+        alert
+      )}
+      {allowed.note &&
         (mode === 'note' ? (
           <Form
-            fields={[['note', 'Opomba', task.note ?? '', 'long']]}
+            fields={[['note', 'Opomba', task.opomba_lastnika ?? '', 'long']]}
+            busy={busy}
             label="Shrani opombo"
-            save={(v) => change({ note: v.note, noteAt: stamp() })}
+            save={({ note }) => {
+              if (!note) return 'Vnesi opombo.';
+              void submit(() => saveNote(task.id, note), refresh);
+            }}
           />
         ) : (
-          <Action label={task.note ? 'Uredi opombo' : 'Dodaj opombo'} run={() => set('note')} />
+          <Action
+            label={task.opomba_lastnika ? 'Uredi opombo' : 'Dodaj opombo'}
+            run={() => set('note')}
+          />
         ))}
-      {pending && role === 'vodja' && <Action label="Uredi opravilo" run={() => set('edit')} />}
-      {pending && (role === 'vodja' || role === horse.owner) && (
-        <Action
-          label="Prekliči opravilo"
-          kind="danger"
-          run={() => change({ status: 'Preklicano', stamp: stamp() })}
+      {allowed.edit && !busy && <Action label="Uredi opravilo" run={() => set('edit')} />}
+      {allowed.complete && (
+        <Button
+          label={busy ? 'Shranjujem …' : '✓  Označi kot opravljeno'}
+          disabled={busy}
+          onPress={() => submit(() => completeTask(task.id), refresh)}
         />
       )}
+      {allowed.cancel && !busy && (
+        <Action label="Prekliči opravilo" kind="danger" run={() => set('cancel')} />
+      )}
+    </>
+  );
+  return close ? (
+    <Dialog
+      title={title}
+      close={() => {
+        if (!busy) close();
+      }}
+    >
+      {content}
     </Dialog>
+  ) : (
+    <View style={ui.card}>{content}</View>
   );
 }
+
 export function Tasks() {
-  const { horses, role, tasks } = useDemo();
+  const profile = useProfile();
   const [filter, set] = useState('Danes');
-  const [selected, select] = useState<Task>();
+  const [selected, select] = useState<number>();
   const [creating, create] = useState(false);
+  const { from, to } = taskRange(filter);
+  const { data, feedback, reload } = useTasks(from, to);
+  const horses = data?.horses.filter((h) => h.lastnik_id === profile.id);
+  const task = data?.tasks.find((t) => t.id === selected);
+  const horse = horses?.find((h) => h.id === task?.konj_id);
   return (
     <>
       <Title caption="Moji konji" title="Opravila">
-        <Action label="Novo opravilo" icon="plus" kind="dark" run={() => create(true)} />
+        {!!horses?.length && (
+          <Action label="Nov zahtevek" icon="plus" kind="dark" run={() => create(true)} />
+        )}
       </Title>
-      <Chips values={['Danes', 'Jutri', 'Ta teden']} value={filter} select={set} />
-      {horses
-        .filter((h) => h.owner === role)
-        .map((h) => {
-          const rows = tasks
-            .filter(
-              (t) =>
-                t.horse === h.id &&
-                (filter === 'Ta teden' || t.day === (filter === 'Danes' ? 14 : 15)),
-            )
-            .sort((a, b) => a.day - b.day || a.time.localeCompare(b.time));
+      <View style={[ui.row, { flexWrap: 'wrap', justifyContent: 'space-between' }]}>
+        <Chips values={['Danes', 'Jutri', 'Ta teden']} value={filter} select={set} />
+        {feedback}
+      </View>
+      {horses?.length === 0 && <Text style={ui.note}>V profilu še nimaš dodanega konja.</Text>}
+      {data &&
+        horses?.map((h) => {
+          const rows = data.tasks.filter((t) => t.konj_id === h.id);
           return (
             <View style={ui.card} key={h.id}>
               <HorseMini horse={h} />
               <Text style={ui.eyebrow}>
-                {filter}
-                {filter === 'Danes'
-                  ? ' · 14. maj'
-                  : filter === 'Jutri'
-                    ? ' · 15. maj'
-                    : ' · 12.–16. maj'}
+                {filter} · {displayDate(from)}
+                {from !== to && ' – ' + displayDate(to)}
               </Text>
-              {!rows.length && <Text style={ui.note}>Ni načrtovanih opravil.</Text>}
+              {!rows.length && <Text style={ui.note}>Za to obdobje ni opravil.</Text>}
               {rows.map((t) => (
                 <TimelineRow
                   key={t.id}
-                  title={t.title}
-                  time={t.time}
-                  subtitle={(filter === 'Ta teden' ? t.day + '. maj · ' : '') + t.instructions}
-                  status={t.status}
-                  run={() => select(t)}
+                  title={taskTypes[t.vrsta]}
+                  time={t.predvideni_cas.slice(0, 5)}
+                  subtitle={(from !== to ? displayDate(t.datum) + ' · ' : '') + t.navodila}
+                  status={taskStatuses[t.status]}
+                  run={() => select(t.id)}
                 />
               ))}
             </View>
           );
         })}
-      {selected && <Details task={selected} close={() => select(undefined)} />}
-      {creating && <TaskEditor close={() => create(false)} />}
+      {task && horse && (
+        <Details task={task} horse={horse} close={() => select(undefined)} reload={reload} />
+      )}
+      {creating && horses && <TaskEditor horses={horses} day={from} close={() => create(false)} />}
     </>
   );
 }
 
-const demoDates: Record<string, number> = {
-  '12. maj': 12,
-  '13. maj': 13,
-  Danes: 14,
-  Jutri: 15,
-  '16. maj': 16,
-};
-export function Todo() {
-  const { tasks, setTasks, horses, names } = useDemo();
-  const [day, set] = useState('Danes');
-  const list = tasks
-    .filter((t) => assigned(t) && !t.worker && t.day === demoDates[day])
-    .sort((a, b) => a.time.localeCompare(b.time));
-  const total = list.filter((t) => t.status !== 'Preklicano').length;
-  const done = list.filter((t) => t.status === 'Opravljeno').length;
-  const percent = Math.round((100 * done) / Math.max(1, total));
+function Progress({ tasks }: { tasks: Task[] }) {
+  const { done, total, percent } = taskProgress(tasks);
   return (
-    <>
-      <Title
-        caption={day === 'Danes' ? 'Sreda, 14. maj' : day === 'Jutri' ? 'Četrtek, 15. maj' : day}
-        title={
-          day === 'Danes' ? 'Današnji to-do' : day === 'Jutri' ? 'Jutrišnji to-do' : 'Dnevni to-do'
-        }
-      />
-      <Chips values={Object.keys(demoDates)} value={day} select={set} />
-      <View style={[ui.card, ui.row, { backgroundColor: color.ink }]}>
-        <Text style={[ui.bold, { color: 'white' }]}>
-          {done} od {total} opravljenih
-        </Text>
-        <View style={{ flex: 1, height: 6, borderRadius: 4, backgroundColor: '#484745' }}>
-          <View
-            style={{
-              width: (percent + '%') as `${number}%`,
-              height: 6,
-              backgroundColor: '#adba9d',
-            }}
-          />
-        </View>
-        <Text style={{ color: 'white' }}>{percent}%</Text>
+    <View style={[ui.card, ui.row, { backgroundColor: color.ink }]}>
+      <Text style={[ui.bold, { color: 'white' }]}>
+        {done} od {total} opravljenih
+      </Text>
+      <View style={{ flex: 1, height: 6, borderRadius: 4, backgroundColor: '#484745' }}>
+        <View style={{ width: `${percent}%`, height: 6, backgroundColor: '#adba9d' }} />
       </View>
-      {!list.length && <Text style={ui.note}>Ni potrjenih opravil.</Text>}
-      {['Popoldne', 'Dopoldne'].map((part) => (
-        <View key={part} style={{ gap: 12 }}>
-          {list
-            .filter((t) => t.time >= '12:00' === (part === 'Popoldne'))
-            .map((t, i) => {
-              const h = horses.find((h) => h.id === t.horse)!;
-              return (
-                <View key={t.id} style={{ gap: 10 }}>
-                  {i === 0 && <Text style={ui.bold}>{part}</Text>}
-                  <View style={ui.card}>
-                    <View style={[ui.row, { justifyContent: 'space-between' }]}>
-                      <Text style={ui.bold}>{t.time}</Text>
-                      <Tag value={t.status} />
-                    </View>
-                    <Text style={ui.section}>{t.title}</Text>
-                    <HorseMini horse={h} />
-                    <Text style={ui.body}>{t.instructions}</Text>
-                    {!!h.care && <Text style={ui.note}>{h.care}</Text>}
-                    {!!t.note && (
-                      <View style={[ui.card, { backgroundColor: '#f6efe5' }]}>
-                        <Text style={ui.bold}>Opomba lastnika · {t.noteAt}</Text>
-                        <Text style={ui.note}>{t.note}</Text>
-                      </View>
-                    )}
-                    {t.status === 'Načrtovano' ? (
-                      <Button
-                        label="✓  Označi kot opravljeno"
-                        onPress={() =>
-                          setTasks(
-                            tasks.map((x) =>
-                              x === t ? { ...x, status: 'Opravljeno', stamp: stamp() } : x,
-                            ),
-                          )
-                        }
-                      />
-                    ) : (
-                      <Text style={ui.note}>
-                        {t.status === 'Preklicano'
-                          ? 'Preklicano · opravila ni mogoče zaključiti'
-                          : 'Opravil ' + names.konjar}{' '}
-                        · {t.stamp}
-                      </Text>
-                    )}
-                  </View>
-                </View>
-              );
-            })}
-        </View>
-      ))}
-    </>
-  );
-}
-function Summary({ tasks }: { tasks: Task[] }) {
-  return (
-    <View style={[ui.card, ui.row, { flexWrap: 'wrap' }]}>
-      {['Vseh', 'Opravljeno', 'Načrtovano', 'Preklicano'].map((s) => (
-        <View key={s}>
-          <Text style={ui.section}>
-            {tasks.filter((t) => s === 'Vseh' || t.status === s).length}
-          </Text>
-          <Text style={[ui.note, { fontSize: 11 }]}>{s}</Text>
-        </View>
-      ))}
+      <Text style={{ color: 'white' }}>{percent}%</Text>
     </View>
   );
 }
-export function Employees() {
-  const { tasks, names, horses } = useDemo();
-  const [worker, set] = useState<number>();
-  const [selected, select] = useState<Task>();
-  const [create, show] = useState(false);
-  const [day, choose] = useState('Danes');
-  const list = tasks.filter((t) => assigned(t) && t.day === demoDates[day]);
-  const team = [names.konjar, ...employees.slice(1)];
-  const rows = list.filter((t) => t.worker === worker);
+
+function DailyTasks() {
+  const { role } = useProfile();
+  const manager = role === 'vodja';
+  const [day, choose] = useState(() => localDate());
+  const [picking, pick] = useState(false);
+  const [selected, select] = useState<number>();
+  const [creating, create] = useState(false);
+  const { data, feedback, reload } = useTasks(day, day);
+  const horses = new Map(data?.horses.map((h) => [h.id, h]));
+  const task = data?.tasks.find((t) => t.id === selected);
+  const horse = task && horses.get(task.konj_id);
+  const today = localDate();
+  const days: Record<string, string> = {
+    '‹ Prejšnji': shiftDay(day, -1),
+    Danes: today,
+    Jutri: shiftDay(today, 1),
+    'Naslednji ›': shiftDay(day, 1),
+  };
+  function saved(date?: string) {
+    select(undefined);
+    create(false);
+    if (date) {
+      choose(date);
+      reload();
+    }
+  }
   return (
     <>
-      <Title caption="Operativni pregled" title="Zaposleni">
-        <Action label="Novo opravilo" icon="plus" kind="dark" run={() => show(true)} />
+      <Title caption={displayDate(day)} title={manager ? 'Skupna opravila' : 'Dnevni to-do'}>
+        {manager && !!data?.horses.length && (
+          <Action label="Novo opravilo" icon="plus" kind="dark" run={() => create(true)} />
+        )}
       </Title>
-      <Chips values={Object.keys(demoDates)} value={day} select={choose} />
-      <Summary tasks={list} />
-      <Text style={ui.bold}>V izmeni</Text>
-      {team.map((name, i) => (
-        <View key={i} style={ui.card}>
-          <Row
-            title={name}
-            sub={initials(name) + ' · ' + list.filter((t) => t.worker === i).length + ' opravil'}
-            run={i < 2 ? () => set(i) : undefined}
-          >
-            <Tag value={i < 2 ? 'V izmeni' : 'Prost'} />
-          </Row>
-        </View>
-      ))}
-      <Text style={ui.note}>
-        Napredek temelji na ročno označenih opravilih. Demo ne sledi zaposlenim.
-      </Text>
-      {worker !== undefined && !selected && (
-        <Dialog title={team[worker]} close={() => set(undefined)}>
-          <Text style={ui.note}>06:30–20:00 · demo izmena</Text>
-          <Summary tasks={rows} />
-          {rows.map((t) => (
-            <Row
-              key={t.id}
-              title={t.time + ' · ' + t.title}
-              sub={horses.find((h) => h.id === t.horse)?.name}
-              run={() => select(t)}
-            >
-              <Tag value={t.status} />
-            </Row>
-          ))}
+      <Chips
+        values={Object.keys(days)}
+        value={day === today ? 'Danes' : day === days.Jutri ? 'Jutri' : ''}
+        select={(label) => choose(days[label])}
+      />
+      <View style={[ui.row, { flexWrap: 'wrap', justifyContent: 'space-between' }]}>
+        <Action label="Izberi datum" icon="calendar" run={() => pick(true)} />
+        {feedback}
+      </View>
+      {picking && (
+        <Dialog title="Izberi datum" close={() => pick(false)}>
+          <Form
+            fields={[['datum', 'Datum · DD.MM.LLLL', displayDate(day)]]}
+            label="Prikaži opravila"
+            save={({ datum }) => {
+              const next = parseDate(datum);
+              if (!next) return 'Vnesi veljaven datum v obliki DD.MM.LLLL.';
+              choose(next);
+              pick(false);
+            }}
+          />
         </Dialog>
       )}
-      {selected && <Details task={selected} close={() => select(undefined)} />}
-      {create && <TaskEditor manager close={() => show(false)} />}
+      {data && <Progress tasks={data.tasks} />}
+      {data && !data.tasks.length && (
+        <Text style={ui.note}>
+          {!horses.size ? 'Ni še dodanih konj.' : 'Za ta dan ni opravil.'}
+        </Text>
+      )}
+      {data &&
+        ['Dopoldne', 'Popoldne'].map((part) => {
+          const rows = data.tasks.filter((t) =>
+            part === 'Dopoldne' ? t.predvideni_cas < '12:00' : t.predvideni_cas >= '12:00',
+          );
+          if (!rows.length) return null;
+          return (
+            <View key={part} style={{ gap: 12 }}>
+              <Text style={ui.bold}>{part}</Text>
+              {rows.map((task) => {
+                const h = horses.get(task.konj_id);
+                if (!h) return null;
+                return manager ? (
+                  <View key={task.id} style={ui.card}>
+                    <Row
+                      title={task.predvideni_cas.slice(0, 5) + ' · ' + taskTypes[task.vrsta]}
+                      sub={horseLabel(h)}
+                      run={() => select(task.id)}
+                    >
+                      <Tag value={taskStatuses[task.status]} />
+                    </Row>
+                    <Text style={ui.note}>{task.navodila}</Text>
+                    {!!task.opomba_lastnika && (
+                      <Text style={ui.bold}>Opomba lastnika · {task.opomba_lastnika}</Text>
+                    )}
+                    {!!task.performer && !!task.opravljeno_ob && (
+                      <Text style={ui.note}>
+                        {task.performer} · {eventTime(task.opravljeno_ob)}
+                      </Text>
+                    )}
+                  </View>
+                ) : (
+                  <Details key={task.id} task={task} horse={h} reload={reload} />
+                );
+              })}
+            </View>
+          );
+        })}
+      {task && horse && (
+        <Details
+          task={task}
+          horse={horse}
+          close={() => select(undefined)}
+          saved={saved}
+          reload={reload}
+        />
+      )}
+      {creating && data && <TaskEditor day={day} horses={data.horses} close={saved} />}
     </>
   );
 }
+
+// Obe vlogi imata isti dnevni seznam, dejanja določa prijavljeni profil.
+export { DailyTasks as Todo, DailyTasks as Employees };
