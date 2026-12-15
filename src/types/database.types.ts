@@ -110,6 +110,8 @@ export type Database = {
           id: number
           konec: string
           objekt_id: number
+          stevilo_konj: number
+          termin_id: number | null
           zacetek: string
         }
         ComputedFields: never
@@ -118,6 +120,8 @@ export type Database = {
           id?: never
           konec: string
           objekt_id: number
+          stevilo_konj?: number
+          termin_id?: number | null
           zacetek: string
         }
         Update: {
@@ -125,6 +129,8 @@ export type Database = {
           id?: never
           konec?: string
           objekt_id?: number
+          stevilo_konj?: number
+          termin_id?: number | null
           zacetek?: string
         }
         Relationships: [
@@ -142,30 +148,46 @@ export type Database = {
             referencedRelation: "objekti"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "napovedi_uporabe_termin_id_fkey"
+            columns: ["termin_id"]
+            isOneToOne: false
+            referencedRelation: "organizirani_termini"
+            referencedColumns: ["id"]
+          },
         ]
       }
       objekti: {
         Row: {
+          casovni: boolean
+          geometrija: Json | null
           id: number
           ime: string
           kapaciteta: number
+          oznaka: string | null
           pozicija_x: number | null
           pozicija_y: number | null
           vrsta: string
         }
         ComputedFields: never
         Insert: {
+          casovni?: boolean
+          geometrija?: Json | null
           id?: never
           ime: string
           kapaciteta: number
+          oznaka?: string | null
           pozicija_x?: number | null
           pozicija_y?: number | null
           vrsta: string
         }
         Update: {
+          casovni?: boolean
+          geometrija?: Json | null
           id?: never
           ime?: string
           kapaciteta?: number
+          oznaka?: string | null
           pozicija_x?: number | null
           pozicija_y?: number | null
           vrsta?: string
@@ -270,6 +292,7 @@ export type Database = {
           id: number
           konec: string
           objekt_id: number
+          stevilo_konj: number | null
           stevilo_udelezencev: number | null
           trener_id: string
           vrsta: string
@@ -282,6 +305,7 @@ export type Database = {
           id?: never
           konec: string
           objekt_id: number
+          stevilo_konj?: number | null
           stevilo_udelezencev?: number | null
           trener_id: string
           vrsta: string
@@ -293,6 +317,7 @@ export type Database = {
           id?: never
           konec?: string
           objekt_id?: number
+          stevilo_konj?: number | null
           stevilo_udelezencev?: number | null
           trener_id?: string
           vrsta?: string
@@ -314,6 +339,22 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      tloris_signal: {
+        Row: {
+          id: boolean
+          verzija: number
+        }
+        ComputedFields: never
+        Insert: {
+          id: boolean
+          verzija: number
+        }
+        Update: {
+          id?: boolean
+          verzija?: number
+        }
+        Relationships: []
       }
       uporabniki: {
         Row: {
@@ -441,6 +482,19 @@ export type Database = {
           zacetek: string
         }[]
       }
+      pregled_zasedenosti_v2: {
+        Args: { p_datum: string }
+        Returns: {
+          geometrija: Json
+          id: number
+          ime: string
+          intervali: Json
+          kapaciteta: number
+          pozicija_x: number
+          pozicija_y: number
+          vrsta: string
+        }[]
+      }
       preklici_opravilo: { Args: { p_opravilo_id: number }; Returns: undefined }
       shrani_opombo_lastnika: {
         Args: { p_opomba: string; p_opravilo_id: number }
@@ -485,12 +539,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -514,11 +568,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -539,11 +593,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -564,11 +618,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -581,11 +635,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
