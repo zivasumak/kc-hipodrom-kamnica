@@ -11,8 +11,7 @@ Podatke bova shranjevali v **Supabase PostgreSQL**. Za zdaj so določene glavne 
 | Entiteta | Predvideni podatki | Namen |
 |---|---|---|
 | **Uporabniški profil** | ID uporabnika, ime, vloga, vidnost prisotnosti | Podatki o uporabniku, povezani s prijavo v Supabase Authentication. |
-| **Konj** | ID, ime, fotografija, vrsta lastništva (član/klub), lastnik, prehrana, navodila za sprehajalko in izpust, posebna nega, opombe | Podatki o posameznem konju in njegovi oskrbi. |
-| **Kompatibilnost konj** | ID obeh konj, podatek o kompatibilnosti | Informacija, ali sta konja primerna za skupen izpust. |
+| **Konj** | ID, ime, lastnik, sklic na fotografijo, pasma in letnica, boks, prehrana, navodila za sprehajalko in izpust, kompatibilnost, posebna nega, opombe | Podatki o posameznem konju in njegovi oskrbi. |
 | **Objekt** | ID, ime, vrsta, kapaciteta, položaj na tlorisu | Podatki o manežah, sprehajalki, izpustih, boksih in drugih objektih. |
 | **Dnevni načrt** | ID, uporabnik, datum, predvideni prihod in odhod | Napoved uporabnikovega obiska. |
 | **Napoved uporabe objekta** | ID, dnevni načrt, objekt, začetek in konec uporabe, po potrebi konj | Posamezna uporaba objekta v okviru dnevnega načrta. |
@@ -25,13 +24,12 @@ Vsaka entiteta bo imela svoj identifikator (**ID**). Povezane podatke bova hrani
 
 ## 3. Povezave med entitetami
 
-- **Uporabnik – konji:** član ima lahko več svojih konj, konj pa je lahko tudi v lasti kluba.
+- **Uporabnik – konji:** član ali trener ima lahko več konj. V tabeli `konji` se `lastnik_id` (UUID) sklicuje na `uporabniki.id`. Vrednost `NULL` pomeni klubsko lastništvo. Profila, ki je lastnik konja, ni mogoče izbrisati (`ON DELETE RESTRICT`).
 - **Uporabnik – dnevni načrti – napovedi uporabe:** uporabnik lahko ustvari več dnevnih načrtov; posamezen načrt lahko vključuje več objektov in časov uporabe.
 - **Objekt – napovedi in organizirani termini:** na isti objekt se lahko nanašajo različne napovedi in termini.
 - **Trener/inštruktor – organizirani termini:** vsak termin ima odgovornega trenerja oziroma inštruktorja.
 - **Uporabnik – prisotnosti:** uporabnik ima lahko več zapisov prihodov in odhodov.
 - **Konj – opravila in zahteve:** posamezen konj ima lahko več opravil in zahtev za nova opravila.
-- **Konj – konj:** povezava kompatibilnosti povezuje dva konja.
 
 Napoved uporabe objekta lahko vsebuje tudi povezavo do konja, kadar je ta podatek potreben, na primer pri načrtovanem izpustu.
 
@@ -47,7 +45,11 @@ Napovedano zasedenost posameznega objekta bova izračunavali iz napovedi uporabe
 
 ### Konji in opravila
 
-Član lahko spreminja podatke **svojih konj**, klubske konje pa ureja pooblaščena oseba. Konjar vidi navodila, potrebna za oskrbo.
+V tabeli `konji` baza samodejno ustvari primarni ključ `id` (BIGINT). Obvezno polje `ime` mora vsebovati vsaj en znak, ki ni presledek ali drug beli znak. Neobvezna številka `boks` je pozitivno celo število in se lahko pojavi le enkrat. Konj brez boksa ima vrednost `NULL`.
+
+Neobvezna besedilna polja so `fotografija` (sklic na sliko), `pasma_letnica`, `prehrana`, `navodila_sprehajalka`, `navodila_izpust`, `kompatibilnost` (informativni opis), `posebna_nega` in `opombe`.
+
+RLS dovoljuje članu in trenerju pregled, dodajanje in urejanje samo svojih konj. Vodja vidi vse konje, dodaja in ureja pa samo klubske. Konjar lahko vse konje le pregleduje. Brez prijave ali povezanega profila dostopa ni. Nobena vloga ne more izbrisati konja ali spremeniti njegovega ID-ja ali lastnika.
 
 Pri **še neizvedenem opravilu** svojega konja lahko lastnik neposredno doda ali spremeni opombo oziroma opravilo prekliče. Shrani se tudi čas opombe oziroma preklica. Že opravljenega opravila ni mogoče preklicati.
 
