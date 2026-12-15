@@ -89,12 +89,12 @@ Nov primer dodaj v ustrezno datoteko v mapi `tests/` ali ustvari datoteko `ime.t
 
 ### Preizkus API-ja s prijavljeno sejo
 
-Dokler zasloni uporabljajo demonstracijske podatke, v lokalnem odjemalcu HTTP uporabi osnovni URL iz `.env.local`. Vsem zahtevam dodaj glavo `apikey: <javni ključ>`, zahtevama POST pa še `Content-Type: application/json`. Gesel in žetonov ne shranjuj v projekt.
+V lokalnem odjemalcu HTTP uporabi osnovni URL iz `.env.local`. Vsem zahtevam dodaj glavo `apikey: <javni ključ>`, zahtevama POST pa še `Content-Type: application/json`. Gesel in žetonov ne shranjuj v projekt.
 
 1. `POST /auth/v1/token?grant_type=password` s telesom `{"email":"<testni e-naslov>","password":"<geslo>"}`. Iz odgovora vzemi `user.id` in za vse naslednje zahteve nastavi `Authorization: Bearer <access_token>`.
 2. `GET /rest/v1/uporabniki?select=id,ime,vloga` mora vrniti samo en profil z istim `id` in pričakovano vlogo.
 3. `GET /rest/v1/objekti?select=id,ime` vrne seznam objektov.
-4. `POST /rest/v1/rpc/pregled_zasedenosti` s telesom `{"p_datum":"2026-12-18"}` vrne 48 polurnih intervalov na objekt. Če objektov ni, sta oba seznama prazna.
+4. `POST /rest/v1/rpc/pregled_zasedenosti_v2` s telesom `{"p_datum":"YYYY-MM-DD"}` (vstavi današnji ljubljanski datum) po namestitvi A01 vrne po eno vrstico na objekt, s 76 intervali za časovne objekte in praznim seznamom za bokse.
 
 ## Dokumentacija
 
@@ -103,4 +103,4 @@ Projektna dokumentacija je v mapi [`dokumentacija`](./dokumentacija/). V njej so
 
 ## Trenutno stanje
 
-Skupni odjemalec Supabase uporablja generirane TypeScript tipe sheme `public`. Uporabniški vmesnik še uporablja demonstracijske podatke. GitHub Actions ob dogodkih `push` in `pull_request` preveri kodo s TypeScriptom in ESLintom ter izvede enotske teste.
+Skupni odjemalec Supabase uporablja generirane TypeScript tipe sheme `public`. [Tloris A01](./dokumentacija/a01.md) uporablja Supabase. Ločeni prototipi načrtovanja in urejanja objektov še uporabljajo demonstracijske podatke in tlorisa ne spreminjajo. GitHub Actions ob dogodkih `push` in `pull_request` preveri kodo s TypeScriptom in ESLintom ter izvede enotske teste.

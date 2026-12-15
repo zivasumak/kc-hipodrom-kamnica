@@ -59,7 +59,9 @@ src/
 
 ## 4. Pomembna pravila pri razvoju
 
-**Tloris in zasedenost.** Izračun napovedane zasedenosti bo na enem mestu in bo temeljil na dnevnih načrtih ter organiziranih terminih. Ekskluzivni termini bodo objekt označili kot rezerviran, ob preseženi kapaciteti pa se bo prikazalo opozorilo. Napoved obiska ne pomeni rezervacije, dejanska prisotnost pa se vodi ločeno.
+**Tloris in zasedenost (A01).** PostgreSQL izračuna vrhove s tekočo vsoto dogodkov in združi enake trenutke pred izračunom. Zaščiten RPC dnevno vrne geometrijo in trojice [vrh, vrste terminov, ekskluzivne vrste]. Dostop zahteva profil in datum od danes do danes + 7 v Europe/Ljubljana. Funkcija ima prazen search_path. Vloge uporabljajo isti agregat. A01 kliče `pregled_zasedenosti_v2`. Za prejšnje odjemalce je še na voljo stari RPC. Neposredni dostop do terminov je omejen na lastne termine trenerja in vse termine vodje.
+
+`useForecast` vzdržuje eno naročnino na spremembo števca `tloris_signal`. Po spremembi, ponovni povezavi ali vrnitvi v aplikacijo prebere novi agregat. Preklic zahtev in preverjanje datuma preprečita mešanje odgovorov. Čas in pragove obravnava `logic/occupancy.ts`. Izbor vodi `ClubMap`, pogled in dotike `MapViewport`, risanje `MapDrawing`, podrobnosti `FacilitySheet`. Sprememba ure uporabi že prenesene intervale. Gesture Handler in Reanimated na UI-niti premikata plast SVG. Ob koncu geste se izriše oster izrez. [Podrobnosti A01](a01.md).
 
 **Treningi in jahalna šola.** Obe dejavnosti bosta uporabljali skupen model organiziranih terminov. Pri dodajanju in spreminjanju terminov bo treba preverjati tudi konflikte ekskluzivne uporabe objektov.
 

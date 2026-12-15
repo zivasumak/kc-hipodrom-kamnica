@@ -1,10 +1,10 @@
-# KC Hipodrom Kamnica - začetni podatkovni model
+# KC Hipodrom Kamnica - podatkovni model
 
 ## 1. Namen
 
 Podatkovni model je začetni načrt podatkov, ki jih bo uporabljala aplikacija KC Hipodrom Kamnica. Temelji na [opisu projekta](./opis-projekta.md) in [uporabniških scenarijih](./uporabniski-scenariji.md).
 
-Podatke bova shranjevali v **Supabase PostgreSQL**. Za zdaj so določene glavne entitete, njihovi podatki in povezave. Dokončne tabele, podatkovne tipe in omejitve bova pripravili ob izdelavi baze.
+Podatke bova shranjevali v **Supabase PostgreSQL**. Za zdaj so določene glavne entitete, njihovi podatki in povezave. Izvedene spremembe so v `supabase/migrations`.
 
 ## 2. Glavne entitete
 
@@ -14,8 +14,8 @@ Podatke bova shranjevali v **Supabase PostgreSQL**. Za zdaj so določene glavne 
 | **Konj** | ID, ime, lastnik, sklic na fotografijo, pasma, letnica rojstva, boks, prehrana, navodila za sprehajalko in izpust, kompatibilnost, posebna nega, opombe | Podatki o posameznem konju in njegovi oskrbi. |
 | **Objekt** | ID, ime, vrsta, kapaciteta, položaj na tlorisu | Podatki o manežah, sprehajalki, izpustih, boksih in drugih objektih. |
 | **Dnevni načrt** | ID, uporabnik, datum, predvideni prihod in odhod | Napoved uporabnikovega obiska. |
-| **Napoved uporabe objekta** | ID, dnevni načrt, objekt, začetek in konec uporabe, po potrebi konj | Posamezna uporaba objekta v okviru dnevnega načrta. |
-| **Organizirani termin** | ID, vrsta (trening/jahalna šola), datum, začetek, konec, objekt, trener/inštruktor, ekskluzivnost, po potrebi število udeležencev | Skupen zapis za treninge in jahalno šolo. |
+| **Napoved uporabe objekta** | ID, dnevni načrt, objekt, začetek in konec uporabe, število konj, povezani termin | Posamezna uporaba objekta v okviru dnevnega načrta. |
+| **Organizirani termin** | ID, vrsta (trening/jahalna šola), datum, začetek, konec, objekt, trener/inštruktor, ekskluzivnost, število konj, po potrebi število udeležencev | Skupen zapis za treninge in jahalno šolo. |
 | **Prisotnost** | ID, uporabnik, dejanski prihod in odhod | Evidenca ročno označene prisotnosti na klubu. |
 | **Opravilo** | ID, konj, vrsta, datum in čas, navodila, status, ustvarjalec, morebitni zahtevek, opomba lastnika, izvedba in preklic | Posamezno opravilo za oskrbo konja. |
 | **Zahtevek za opravilo** | ID, konj, predlagatelj, vrsta, datum in čas, navodila, status, čas oddaje, odločitev vodje in čas odločitve | Predlog lastnika, ki postane opravilo šele po potrditvi vodje. |
@@ -39,7 +39,11 @@ Napoved uporabe objekta lahko vsebuje tudi povezavo do konja, kadar je ta podate
 
 Dnevni načrt je **napoved**, zapis prisotnosti pa podatek o dejanskem prihodu in odhodu. Zato bosta shranjena ločeno.
 
-Napovedano zasedenost posameznega objekta bova izračunavali iz napovedi uporabe in organiziranih terminov, predvidoma v **30-minutnih intervalih**. Za zdaj ne načrtujeva dodatne tabele za že izračunano zasedenost.
+A01 uporablja lokalni datum načrta oziroma termina in polodprte časovne intervale. Ob polnoči se dan konča z vrednostjo TIME '24:00'. Uporabo čez polnoč je treba razdeliti po datumih. Funkcija `pregled_zasedenosti_v2` za vsak časovni objekt izračuna 76 četrturnih vrhov med 05.00 in 24.00.
+
+`napovedi_uporabe.stevilo_konj` ima privzeto vrednost 1. `organizirani_termini.stevilo_konj` je za nove neekskluzivne termine obvezno. Stari termini brez tega podatka vrnejo neznano zasedenost. Število udeležencev se ne pretvarja v število konj. Neprazen `termin_id` pomeni, da so vsi konji napovedi vključeni v termin. Povezavo lahko potrdi samo skrbniški postopek po preverjanju udeležbe. Napoved mora biti v celoti znotraj neekskluzivnega termina istega dne in objekta. Vsota vseh povezanih napovedi ne sme preseči števila konj termina. Pred spreminjanjem potrjenih podatkov mora skrbnik povezavo odstraniti. Ob izbrisu termina ostane napoved samostojna. Delno vključeno skupino je treba razdeliti na dve napovedi. Brez izrecne povezave ni mogoče sklepati, da zapisa pomenita istega konja.
+
+`objekti.oznaka` je enoličen ključ za uvoz. `casovni` loči objekte z napovedmi od boksov. V koordinatnem sistemu SVG (0, 450, 1200, 1600) sta pozicija_x in pozicija_y sidro napisa. Geometrija JSONB vsebuje polmer `r` ali `points` v obliki »x,y x,y x,y« s celimi pozitivnimi koordinatami. Zasuk je že v točkah. Tloris prikazuje 35 boksov s številko `number`. Upravljanje konj trenutno omogoča dodelitev boksov 1–10 v hlevu A prek `konji.boks`. Nastanitve se ne shranjujejo v tlorisu. [Namestitev in preizkus](a01.md).
 
 Če je kapaciteta presežena, aplikacija uporabnika opozori, vendar mu ne prepreči oddaje napovedi. **Ekskluzivni organizirani termin** objekt rezervira za trening ali jahalno šolo; konfliktnega ekskluzivnega termina ni dovoljeno shraniti. Podatki o kompatibilnosti konj so namenjeni informativnim opozorilom, ne samodejnemu razporejanju.
 
@@ -83,8 +87,6 @@ Pravice za dostop in spreminjanje podatkov bova preverjali tudi v bazi s **Supab
 
 Pred izdelavo dejanske baze morava potrditi:
 
-- katere objekte bo vseboval tloris, njihove položaje in kapacitete;
-- kako natančno se šteje zasedenost pri različnih vrstah objektov;
 - dokončen način zapisa uporabniških vlog;
 - ravnanje ob brisanju objekta, ki je že povezan z načrti ali termini.
 
