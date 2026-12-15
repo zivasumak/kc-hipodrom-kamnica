@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { View, Text } from 'react-native';
 import { useDemo } from '../data/store';
@@ -8,9 +8,11 @@ import { ClubMap } from '../components/ClubMap';
 import { Action, Dialog, Form, Row, dateField } from '../components/Controls';
 import { Icon } from '../components/Icon';
 import { ui, color } from '../theme';
-import { assigned, clock, stamp, timeValue, initials } from '../logic/schedule';
+import { clock, stamp, timeValue, initials } from '../logic/schedule';
 import type { Plan } from '../types/demo';
 import { getForecast } from '../data/club';
+import { loadProgress } from '../data/tasks';
+import { localDate, displayDate } from '../logic/tasks';
 import { Places } from './Management';
 
 function Presence() {
@@ -204,18 +206,46 @@ function Planner() {
     </View>
   );
 }
+
+function TodayProgress({ manager = false }) {
+  const [progress, setProgress] = useState<Awaited<ReturnType<typeof loadProgress>> | null>();
+  const today = localDate();
+  useEffect(() => {
+    let active = true;
+    loadProgress(today).then(
+      (result) => {
+        if (active) setProgress(result);
+      },
+      () => {
+        if (active) setProgress(null);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [today]);
+  const message = progress === null ? 'Napredek ni na voljo.' : 'Nalagam opravila …';
+  if (manager)
+    return (
+      <Text style={ui.body}>{progress ? `Opravljenih nalog · ${progress.percent}%` : message}</Text>
+    );
+  return (
+    <Text style={[ui.bold, { color: 'white', flex: 1 }]}>
+      {progress ? `Danes · ${progress.total} opravil\nŠe čaka · ${progress.pending}` : message}
+    </Text>
+  );
+}
+
 export function Home() {
   const { name, email, role } = useProfile();
   const { tasks, plans } = useDemo();
   const [editing, set] = useState(false);
   const member = role === 'clan' || role === 'trener';
-  const today = tasks.filter((t) => t.day === 14 && assigned(t) && t.status !== 'Preklicano');
-  const pending = today.filter((t) => t.worker === 0 && t.status === 'Načrtovano').length;
   return (
     <>
       <View style={ui.row}>
         <View style={{ flex: 1 }}>
-          <Text style={ui.note}>Sreda, 14. maj · Demo</Text>
+          <Text style={ui.note}>{member ? 'Sreda, 14. maj · Demo' : displayDate(localDate())}</Text>
           <Text style={ui.title}>Dobro jutro, {name.split(' ')[0] || email}.</Text>
         </View>
         <View>
@@ -226,9 +256,7 @@ export function Home() {
       {member && <Presence />}
       {role === 'konjar' && (
         <View style={[ui.card, ui.row, { backgroundColor: color.ink }]}>
-          <Text style={[ui.bold, { color: 'white', flex: 1 }]}>
-            Danes · {today.filter((t) => !t.worker).length} opravil{'\n'}Še čaka · {pending}
-          </Text>
+          <TodayProgress />
           <Action label="Odpri seznam" icon="arrow" run={() => router.setParams({ tab: 'todo' })} />
         </View>
       )}
@@ -247,16 +275,9 @@ export function Home() {
           <Text style={ui.body}>
             Načrtovani obiski članov v demu · {plans.filter((p) => p.day === 14).length}
           </Text>
-          <Text style={ui.body}>
-            Opravljenih nalog ·{' '}
-            {Math.round(
-              (today.filter((t) => t.status === 'Opravljeno').length * 100) /
-                Math.max(1, today.length),
-            )}
-            %
-          </Text>
+          <TodayProgress manager />
           <Row
-            title="Novi zahtevki"
+            title="Novi zahtevki · demo"
             sub={String(tasks.filter((t) => t.status === 'Čaka na potrditev').length)}
             run={() => router.setParams({ tab: 'messages' })}
           />
