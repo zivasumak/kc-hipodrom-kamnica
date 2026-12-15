@@ -233,7 +233,12 @@ export type Field = [
   key: string,
   label: string,
   initial: string,
-  options?: string[] | 'toggle' | 'long',
+  options?:
+    | string[]
+    | 'toggle'
+    | 'long'
+    | 'numeric'
+    | { dropdown: { value: string; label: string }[] },
 ];
 export const dateField = (day: number): Field => [
   'day',
@@ -244,11 +249,13 @@ export const dateField = (day: number): Field => [
 export function Form({
   fields,
   save,
+  busy = false,
   label = 'Shrani',
   children,
 }: {
   fields: Field[];
   save: (v: Record<string, string>) => string | void;
+  busy?: boolean;
   label?: string;
   children?: ReactNode;
 }) {
@@ -256,8 +263,9 @@ export function Form({
     Object.fromEntries(fields.map(([k, , v]) => [k, v])),
   );
   const [error, setError] = useState('');
+  const [expanded, setExpanded] = useState<string>();
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: 14 }} pointerEvents={busy ? 'none' : 'auto'}>
       {fields.map(([key, title, , options]) => {
         const update = (s: string) => {
           set({ ...values, [key]: s });
@@ -268,6 +276,32 @@ export function Form({
             <Text style={ui.bold}>{title}</Text>
             {Array.isArray(options) ? (
               <Chips values={options} value={values[key]} select={update} />
+            ) : typeof options === 'object' ? (
+              <>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: expanded === key }}
+                  onPress={() => setExpanded(expanded === key ? undefined : key)}
+                  style={[ui.row, { backgroundColor: color.paper, padding: 12, borderRadius: 12 }]}
+                >
+                  <Text style={[ui.body, { flex: 1 }]}>
+                    {options.dropdown.find((item) => item.value === values[key])?.label}
+                  </Text>
+                  <Text style={ui.bold}>{expanded === key ? '▴' : '▾'}</Text>
+                </Pressable>
+                {expanded === key &&
+                  options.dropdown.map(({ value, label }) => (
+                    <Action
+                      key={value}
+                      label={label}
+                      kind={value === values[key] ? 'dark' : 'light'}
+                      run={() => {
+                        update(value);
+                        setExpanded(undefined);
+                      }}
+                    />
+                  ))}
+              </>
             ) : options === 'toggle' ? (
               <Switch
                 accessibilityLabel={title}
@@ -277,6 +311,8 @@ export function Form({
               />
             ) : (
               <TextInput
+                editable={!busy}
+                inputMode={options === 'numeric' ? 'numeric' : undefined}
                 accessibilityLabel={title}
                 value={values[key]}
                 onChangeText={update}
@@ -304,7 +340,8 @@ export function Form({
         </Text>
       )}
       <Button
-        label={label}
+        label={busy ? 'Shranjujem …' : label}
+        disabled={busy}
         onPress={() =>
           setError(
             save(Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v.trim()]))) || '',

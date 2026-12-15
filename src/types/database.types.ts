@@ -55,10 +55,11 @@ export type Database = {
           ime: string
           kompatibilnost: string | null
           lastnik_id: string | null
+          letnica_rojstva: number | null
           navodila_izpust: string | null
           navodila_sprehajalka: string | null
           opombe: string | null
-          pasma_letnica: string | null
+          pasma: string | null
           posebna_nega: string | null
           prehrana: string | null
         }
@@ -70,10 +71,11 @@ export type Database = {
           ime: string
           kompatibilnost?: string | null
           lastnik_id?: string | null
+          letnica_rojstva?: number | null
           navodila_izpust?: string | null
           navodila_sprehajalka?: string | null
           opombe?: string | null
-          pasma_letnica?: string | null
+          pasma?: string | null
           posebna_nega?: string | null
           prehrana?: string | null
         }
@@ -84,10 +86,11 @@ export type Database = {
           ime?: string
           kompatibilnost?: string | null
           lastnik_id?: string | null
+          letnica_rojstva?: number | null
           navodila_izpust?: string | null
           navodila_sprehajalka?: string | null
           opombe?: string | null
-          pasma_letnica?: string | null
+          pasma?: string | null
           posebna_nega?: string | null
           prehrana?: string | null
         }

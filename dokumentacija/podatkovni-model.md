@@ -11,7 +11,7 @@ Podatke bova shranjevali v **Supabase PostgreSQL**. Za zdaj so določene glavne 
 | Entiteta | Predvideni podatki | Namen |
 |---|---|---|
 | **Uporabniški profil** | ID uporabnika, ime, vloga, vidnost prisotnosti | Podatki o uporabniku, povezani s prijavo v Supabase Authentication. |
-| **Konj** | ID, ime, lastnik, sklic na fotografijo, pasma in letnica, boks, prehrana, navodila za sprehajalko in izpust, kompatibilnost, posebna nega, opombe | Podatki o posameznem konju in njegovi oskrbi. |
+| **Konj** | ID, ime, lastnik, sklic na fotografijo, pasma, letnica rojstva, boks, prehrana, navodila za sprehajalko in izpust, kompatibilnost, posebna nega, opombe | Podatki o posameznem konju in njegovi oskrbi. |
 | **Objekt** | ID, ime, vrsta, kapaciteta, položaj na tlorisu | Podatki o manežah, sprehajalki, izpustih, boksih in drugih objektih. |
 | **Dnevni načrt** | ID, uporabnik, datum, predvideni prihod in odhod | Napoved uporabnikovega obiska. |
 | **Napoved uporabe objekta** | ID, dnevni načrt, objekt, začetek in konec uporabe, po potrebi konj | Posamezna uporaba objekta v okviru dnevnega načrta. |
@@ -45,11 +45,13 @@ Napovedano zasedenost posameznega objekta bova izračunavali iz napovedi uporabe
 
 ### Konji in opravila
 
-V tabeli `konji` baza samodejno ustvari primarni ključ `id` (BIGINT). Obvezno polje `ime` mora vsebovati vsaj en znak, ki ni presledek ali drug beli znak. Neobvezna številka `boks` je pozitivno celo število in se lahko pojavi le enkrat. Konj brez boksa ima vrednost `NULL`.
+V tabeli `konji` baza samodejno ustvari primarni ključ `id` (BIGINT). Obvezno polje `ime` mora vsebovati vsaj en znak, ki ni presledek ali drug beli znak. Hlev A ima trenutno deset boksov. Številka `boks` je lahko od 1 do 10 in se lahko pojavi le enkrat. Konj brez boksa ima vrednost `NULL`.
 
-Neobvezna besedilna polja so `fotografija` (sklic na sliko), `pasma_letnica`, `prehrana`, `navodila_sprehajalka`, `navodila_izpust`, `kompatibilnost` (informativni opis), `posebna_nega` in `opombe`.
+Neobvezna `letnica_rojstva` (INTEGER) mora biti štirimestna in ne sme presegati trenutnega leta. Neobvezna besedilna polja so `fotografija` (sklic na sliko), `pasma`, `prehrana`, `navodila_sprehajalka`, `navodila_izpust`, `kompatibilnost` (informativni opis), `posebna_nega` in `opombe`.
 
 RLS dovoljuje članu in trenerju pregled, dodajanje in urejanje samo svojih konj. Vodja vidi vse konje, dodaja in ureja pa samo klubske. Konjar lahko vse konje le pregleduje. Brez prijave ali povezanega profila dostopa ni. Nobena vloga ne more izbrisati konja ali spremeniti njegovega ID-ja ali lastnika.
+
+Fotografije (JPEG, PNG ali WebP) so v zasebnem prostoru Supabase Storage `fotografije-konj`. Stolpec `fotografija` vsebuje pot `<id konja>/fotografija` ali `NULL`. Aplikacija po shranitvi konja naloži sliko na to pot in jo ob zamenjavi prepiše. Za prikaz pridobi podpisano povezavo, ki velja pet minut. Politike na `storage.objects` preverijo ID konja v poti. Sliko lahko pregledujejo vsi, ki vidijo konja, naloži ali zamenja pa jo lahko le oseba s pravico urejanja tega konja.
 
 Pri **še neizvedenem opravilu** svojega konja lahko lastnik neposredno doda ali spremeni opombo oziroma opravilo prekliče. Shrani se tudi čas opombe oziroma preklica. Že opravljenega opravila ni mogoče preklicati.
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { ImageBackground, View, Text } from 'react-native';
 import { ui } from '../theme';
@@ -13,6 +13,7 @@ import {
   dateField,
 } from '../components/Controls';
 import { useDemo } from '../data/store';
+import { horseCount } from '../data/horses';
 import { clock, conflict, timeValue } from '../logic/schedule';
 import type { Session } from '../types/demo';
 import type { Facility } from '../types/club';
@@ -178,7 +179,11 @@ export function Places() {
 }
 
 export function Club() {
-  const { club, setClub, names, places, horses } = useDemo();
+  const { club, setClub, names, places } = useDemo();
+  const [count, setCount] = useState<number | null>(null);
+  useEffect(() => {
+    void horseCount().then(setCount);
+  }, []);
   const [panel, set] = useState('');
   const close = () => set('');
   return (
@@ -214,7 +219,7 @@ export function Club() {
         <Row
           icon="horses"
           title="Konji"
-          sub={horses.length + ' konj'}
+          sub={count === null ? 'Pregled konj' : count + ' konj'}
           run={() => router.setParams({ tab: 'horses' })}
         />
         <Row icon="school" title="Organizirani termini" run={() => set('Termini')} />
