@@ -16,7 +16,7 @@ import { Button } from '../components/Common';
 import { useProfile } from '../data/useAuth';
 import { loadHorses } from '../data/horses';
 import { cancelTask, completeTask, loadTasks, saveNote, saveTask, submitRequest } from '../data/tasks';
-import type { Horse } from '../logic/horses';
+import { horseBox, type Horse } from '../logic/horses';
 import {
   canRequest,
   displayDate,
@@ -37,7 +37,7 @@ import { horseCaption, HorsePhoto } from './Horses';
 import { ui, color } from '../theme';
 
 function horseLabel(horse: Horse) {
-  const box = horse.boks ? 'Boks ' + horse.boks : 'Brez boksa';
+  const box = horseBox(horse);
   return [horse.ime, horse.lastnik_id === null ? 'Klubski' : 'Zasebni', box, '#' + horse.id].join(
     ' · ',
   );

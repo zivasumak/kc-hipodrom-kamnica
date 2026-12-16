@@ -50,7 +50,7 @@ export function ClubMap() {
   const { snapshot, live, refresh } = useForecast(day);
   const places = snapshot?.places;
   const timed = places?.filter((p) => p.day.length);
-  const selected = timed?.find((p) => p.id === id);
+  const selected = places?.find((p) => p.id === id);
   function choose(i: number) {
     set({ day, index: i });
     open(undefined);

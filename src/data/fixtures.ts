@@ -49,7 +49,6 @@ export const initialHorses: Horse[] = [
     (name, i): Horse => ({
       id: String(i + 1),
       name,
-      box: i + 1,
       owner: i < 2 ? 'clan' : i === 2 ? 'trener' : 'vodja',
       breed: i === 1 ? 'Lipicanec · 2011' : 'Slovenska toplokrvna · 2014',
       feed: '2× dnevno · 2 merici sena, 1 merica muslija',

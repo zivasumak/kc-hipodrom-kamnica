@@ -1,7 +1,46 @@
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { loadBoxHorse } from '../data/horses';
+import { assignmentText } from '../logic/horses';
 import { displayDay, intervalsFrom, slots, summary, type Place } from '../logic/occupancy';
 import { color, ui } from '../theme';
-import { Dialog } from './Controls';
+import { Action, Dialog } from './Controls';
+
+function BoxAssignment({ id }: { id: number }) {
+  const [attempt, retry] = useState(0);
+  const [text, setText] = useState('Nalagam dodelitev …');
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    loadBoxHorse(id).then(
+      (horse) => {
+        if (active) setText(assignmentText(horse));
+      },
+      () => {
+        if (active) setFailed(true);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [id, attempt]);
+
+  if (failed)
+    return (
+      <>
+        <Text style={ui.note}>Dodelitve ni mogoče naložiti.</Text>
+        <Action
+          label="Poskusi znova"
+          run={() => {
+            setFailed(false);
+            retry((n) => n + 1);
+          }}
+        />
+      </>
+    );
+  return <Text style={ui.bold}>{text}</Text>;
+}
 
 export function FacilitySheet({
   place,
@@ -16,6 +55,14 @@ export function FacilitySheet({
   choose: (i: number) => void;
   close: () => void;
 }) {
+  if (place.kind === 'boks')
+    return (
+      <Dialog title={place.name} close={close}>
+        <BoxAssignment key={place.id} id={place.id} />
+        <Text style={ui.note}>Dodelitev boksa ne potrjuje trenutne prisotnosti konja.</Text>
+      </Dialog>
+    );
+
   const current = summary(place, index);
   return (
     <Dialog title={place.name} close={close}>

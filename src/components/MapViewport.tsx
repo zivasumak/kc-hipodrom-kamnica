@@ -53,7 +53,7 @@ export function MapViewport({ places, index, select }: Content & { select: (id: 
   const tapping = useSharedValue(false);
 
   function pick(x: number, y: number) {
-    const target = places.find((p) => p.day.length && contains(p, x, y));
+    const target = places.find((p) => contains(p, x, y));
     if (target) select(target.id);
   }
 

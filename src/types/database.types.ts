@@ -49,7 +49,8 @@ export type Database = {
       }
       konji: {
         Row: {
-          boks: number | null
+          boks_id: number | null
+          boks_vrsta: string
           fotografija: string | null
           id: number
           ime: string
@@ -65,7 +66,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          boks?: number | null
+          boks_id?: number | null
+          boks_vrsta?: never
           fotografija?: string | null
           id?: never
           ime: string
@@ -80,7 +82,8 @@ export type Database = {
           prehrana?: string | null
         }
         Update: {
-          boks?: number | null
+          boks_id?: number | null
+          boks_vrsta?: never
           fotografija?: string | null
           id?: never
           ime?: string
@@ -95,6 +98,13 @@ export type Database = {
           prehrana?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "konji_boks_fkey"
+            columns: ["boks_id", "boks_vrsta"]
+            isOneToOne: false
+            referencedRelation: "objekti"
+            referencedColumns: ["id", "vrsta"]
+          },
           {
             foreignKeyName: "konji_lastnik_id_fkey"
             columns: ["lastnik_id"]
@@ -448,6 +458,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      boks_dodeljen: { Args: { p_boks_id: number }; Returns: boolean }
+      dodeli_boks: {
+        Args: { p_boks_id?: number; p_konj_id: number }
+        Returns: undefined
+      }
       imena_pri_opravilih: {
         Args: Record<PropertyKey, never>
         Returns: {

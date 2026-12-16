@@ -4,7 +4,6 @@ export type Horse = {
   owner: Role;
   name: string;
   breed: string;
-  box: number;
   feed: string;
   field: string;
   walker: string;
