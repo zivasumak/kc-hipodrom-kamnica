@@ -3,17 +3,23 @@ import { View, Text, Image, Pressable } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useDemo } from '../data/store';
 import { useProfile } from '../data/useAuth';
-import { loadHorses, photoUrl, saveHorse, savePhoto } from '../data/horses';
+import { assignBox, loadBoxes, loadHorses, photoUrl, saveHorse, savePhoto } from '../data/horses';
 import { roles } from '../data/fixtures';
 import { Action, Dialog, Form, Row, Title } from '../components/Controls';
 import { ui, color } from '../theme';
-import { canEditHorse, horseFields, type Horse } from '../logic/horses';
+import {
+  availableBoxes,
+  boxLabel,
+  canAssignBox,
+  canEditHorse,
+  groupBoxes,
+  horseBox,
+  horseFields,
+  type Box,
+  type Horse,
+} from '../logic/horses';
+import { saveOnce } from '../logic/tasks';
 import { initials } from '../logic/schedule';
-
-const boxOptions = [
-  { value: '', label: 'Brez boksa' },
-  ...Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: `Boks ${i + 1}` })),
-];
 
 export function horseCaption(horse: Horse) {
   return [horse.pasma, horse.letnica_rojstva].filter(Boolean).join(' · ');
@@ -57,16 +63,16 @@ export function HorsePhoto({ horse, size }: { horse?: Horse; size?: number }) {
   );
 }
 
-type Selection = { horse?: Horse; box?: number };
+type Selection = { horse?: Horse };
 
 function HorseDialog({
   horse,
-  box,
+  boxes,
   horses,
   close,
-}: Selection & { horses: Horse[]; close: (refresh: boolean) => void }) {
+}: Selection & { boxes: Box[]; horses: Horse[]; close: (refresh: boolean) => void }) {
   const profile = useProfile();
-  const [editing, setEditing] = useState(!horse);
+  const [mode, setMode] = useState<'view' | 'edit' | 'box'>(horse ? 'view' : 'edit');
   const [photo, setPhoto] = useState<ImagePicker.ImagePickerAsset>();
   const [pickerError, setPickerError] = useState('');
   const [error, setError] = useState('');
@@ -96,37 +102,69 @@ function HorseDialog({
     }
   }
 
-  async function submit(values: Record<string, string>) {
-    if (savingNow.current) return;
-    const current = saved ?? horse;
-    const fields = horseFields(values, horses, current?.id);
+  async function save(action: () => Promise<void>) {
+    setError('');
+    try {
+      await saveOnce(savingNow, action, () => close(true), setSaving);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Shranjevanje ni uspelo.');
+    }
+  }
+
+  function submit(values: Record<string, string>) {
+    const fields = horseFields(values);
     if (typeof fields === 'string') {
       setError(fields);
       return;
     }
 
-    savingNow.current = true;
-    setSaving(true);
-    setError('');
-    try {
-      const row = await saveHorse(profile, fields, current);
+    void save(async () => {
+      const row = await saveHorse(profile, fields, saved ?? horse);
       // Če nalaganje slike ne uspe, ob ponovitvi uredimo že dodanega konja.
       setSaved(row);
       if (photo) {
         try {
           await savePhoto(row, photo);
         } catch {
-          setError('Konj je shranjen, fotografija pa ne. Poskusi znova ali izberi drugo sliko.');
-          return;
+          throw new Error(
+            'Konj je shranjen, fotografija pa ne. Poskusi znova ali izberi drugo sliko.',
+          );
         }
       }
-      close(true);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Shranjevanje ni uspelo.');
-    } finally {
-      savingNow.current = false;
-      setSaving(false);
-    }
+    });
+  }
+
+  if (mode === 'box' && horse) {
+    const options = availableBoxes(boxes, horses, horse.id).map((box) => ({
+      value: String(box.id),
+      label: boxLabel(box),
+    }));
+    options.unshift({ value: '', label: 'Brez boksa' });
+    return (
+      <Dialog
+        title={horse.ime + ' #' + horse.id}
+        close={() => {
+          if (!savingNow.current) close(!!error);
+        }}
+      >
+        <Text style={ui.note}>Trenutno · {horseBox(horse)}</Text>
+        <Form
+          fields={[['box', 'Dodelitev boksa', String(horse.boks_id ?? ''), { dropdown: options }]]}
+          busy={saving}
+          save={({ box }) => void save(() => assignBox(horse.id, box === '' ? null : Number(box)))}
+        >
+          {options.length === 1 && <Text style={ui.note}>Ni nedodeljenih boksov.</Text>}
+          {!!error && (
+            <>
+              <Text accessibilityRole="alert" style={{ color: '#a03d32' }}>
+                {error}
+              </Text>
+              <Action label="Osveži pregled" run={() => close(true)} />
+            </>
+          )}
+        </Form>
+      </Dialog>
+    );
   }
 
   return (
@@ -144,8 +182,14 @@ function HorseDialog({
       ) : (
         <HorsePhoto horse={horse} />
       )}
-      {editing ? (
+      {mode === 'edit' ? (
         <>
+          <Text style={ui.note}>{horse ? horseBox(horse) : 'Nov konj bo dodan brez boksa.'}</Text>
+          <Text style={ui.note}>
+            {canAssignBox(profile.role)
+              ? 'Boks lahko dodeliš v profilu shranjenega konja.'
+              : 'Bokse dodeljuje vodja kluba.'}
+          </Text>
           {!saving && <Action label="Izberi fotografijo" run={pickPhoto} />}
           {!!pickerError && (
             <Text accessibilityRole="alert" style={ui.note}>
@@ -162,12 +206,6 @@ function HorseDialog({
                 String(horse?.letnica_rojstva ?? ''),
                 'numeric',
               ],
-              [
-                'boks',
-                'Boks · Hlev A ima 10 boksov',
-                String(horse?.boks ?? box ?? ''),
-                { dropdown: boxOptions },
-              ],
               ['prehrana', 'Hranjenje', horse?.prehrana ?? '', 'long'],
               ['navodila_izpust', 'Izpust', horse?.navodila_izpust ?? ''],
               ['navodila_sprehajalka', 'Sprehajalka', horse?.navodila_sprehajalka ?? ''],
@@ -176,9 +214,7 @@ function HorseDialog({
               ['opombe', 'Opombe', horse?.opombe ?? '', 'long'],
             ]}
             busy={saving}
-            save={(values) => {
-              void submit(values);
-            }}
+            save={submit}
           >
             {!!error && (
               <Text accessibilityRole="alert" style={{ color: '#a03d32' }}>
@@ -192,13 +228,15 @@ function HorseDialog({
           <>
             <Title caption={horseCaption(horse)} title={horse.ime}>
               {canEditHorse(profile, horse) && (
-                <Action icon="edit" label="Uredi" run={() => setEditing(true)} />
+                <Action icon="edit" label="Uredi" run={() => setMode('edit')} />
               )}
             </Title>
             <Text style={ui.note}>
-              {horse.lastnik_id === null ? 'Klubski konj' : 'Zasebni konj'} ·{' '}
-              {horse.boks ? 'Boks ' + horse.boks : 'Brez boksa'}
+              {horse.lastnik_id === null ? 'Klubski konj' : 'Zasebni konj'} · {horseBox(horse)}
             </Text>
+            {canAssignBox(profile.role) && (
+              <Action label="Upravljaj boks" run={() => setMode('box')} />
+            )}
             <Row title="Hranjenje" sub={horse.prehrana || 'Ni podatka'} />
             <Row title="Izpust" sub={horse.navodila_izpust || 'Ni podatka'} />
             <Row title="Sprehajalka" sub={horse.navodila_sprehajalka || 'Ni podatka'} />
@@ -218,17 +256,19 @@ function HorseDialog({
 
 export function Horses() {
   const { role } = useProfile();
-  const [horses, setHorses] = useState<Horse[]>();
+  const staff = role === 'vodja' || role === 'konjar';
+  const [data, setData] = useState<{ horses: Horse[]; boxes: Box[] }>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [selection, select] = useState<Selection>();
   const [showAll, setShowAll] = useState(false);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     let active = true;
-    loadHorses().then(
-      (rows) => {
-        if (active) setHorses(rows);
+    Promise.all([loadHorses(), staff ? loadBoxes() : []]).then(
+      ([horses, boxes]) => {
+        if (active) setData({ horses, boxes });
       },
       () => {
         if (active) setFailed(true);
@@ -237,27 +277,31 @@ export function Horses() {
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, staff]);
 
   function reload() {
     setFailed(false);
-    setHorses(undefined);
+    setData(undefined);
     setAttempt((n) => n + 1);
   }
 
   if (failed)
     return (
       <View style={ui.card}>
-        <Text style={ui.note}>Konjev ni mogoče naložiti. Preveri povezavo.</Text>
+        <Text style={ui.note}>
+          Podatkov o konjih in boksih ni mogoče naložiti. Preveri povezavo.
+        </Text>
         <Action label="Poskusi znova" run={reload} />
       </View>
     );
-  if (!horses) return <Text style={ui.note}>Nalagam konje …</Text>;
+  if (!data) return <Text style={ui.note}>Nalagam konje …</Text>;
 
+  const { horses, boxes } = data;
   const dialog = selection && (
     <HorseDialog
       {...selection}
       horses={horses}
+      boxes={boxes}
       close={(refresh) => {
         select(undefined);
         if (refresh) reload();
@@ -271,8 +315,8 @@ export function Horses() {
         <HorsePhoto horse={horse} size={50} />
         <View style={{ flex: 1 }}>
           <Row
-            title={horse.ime}
-            sub={horseCaption(horse)}
+            title={horse.ime + ' #' + horse.id}
+            sub={[horseCaption(horse), horseBox(horse)].filter(Boolean).join(' · ')}
             run={() => {
               setShowAll(false);
               select({ horse });
@@ -283,7 +327,7 @@ export function Horses() {
     );
   }
 
-  if (role === 'clan' || role === 'trener')
+  if (!staff)
     return (
       <View style={ui.card}>
         <View style={[ui.row, { justifyContent: 'space-between' }]}>
@@ -302,65 +346,93 @@ export function Horses() {
       </View>
     );
 
-  const outside = horses.filter((h) => h.boks === null);
-  const total = horses.length - outside.length;
+  const outside = horses.filter((h) => h.boks_id === null);
+  const assigned = new Map(horses.filter((h) => h.boks_id !== null).map((h) => [h.boks_id, h]));
   return (
     <>
-      <Title caption="Hlev A" title="Konji in boksi">
+      <Title caption="Hlev" title="Konji in boksi">
         {role === 'vodja' && (
           <Action icon="plus" label="Dodaj konja" kind="dark" run={() => select({})} />
         )}
       </Title>
-      <View style={[ui.card, ui.row]}>
-        <Text style={ui.bold}>{total} konj v hlevu</Text>
-        <Text style={ui.note}>Prosti boksi · {10 - total}</Text>
+      <View style={ui.card}>
+        <Text style={ui.bold}>Konji brez dodeljenega boksa · {outside.length}</Text>
+        {empty}
+        {outside.map(row)}
       </View>
-      <View style={[ui.card, { backgroundColor: '#e5e1db' }]}>
-        <Text style={[ui.eyebrow, { textAlign: 'center' }]}>Hodnik · Hlev A</Text>
-        {[1, 3, 5, 7, 9].map((n) => (
-          <View key={n} style={ui.row}>
-            {[n, n + 1].map((i) => {
-              const horse = horses.find((h) => h.boks === i);
-              return (
-                <Pressable
-                  key={i}
-                  accessibilityRole="button"
-                  disabled={!horse && role !== 'vodja'}
-                  onPress={() => select({ horse, box: i })}
-                  style={{
-                    flex: 1,
-                    minHeight: 92,
-                    padding: 12,
-                    borderRadius: 8,
-                    borderColor: '#c9bfb3',
-                    borderWidth: 1,
-                    backgroundColor: horse ? '#faf8f4' : 'transparent',
-                  }}
-                >
-                  <Text style={ui.eyebrow}>Boks {i}</Text>
-                  <View style={ui.row}>
-                    {horse ? (
-                      <HorsePhoto horse={horse} size={36} />
-                    ) : (
-                      <Text
-                        style={[
-                          ui.bold,
-                          { backgroundColor: '#e6e9df', padding: 8, borderRadius: 16 },
-                        ]}
-                      >
-                        –
-                      </Text>
-                    )}
-                    <Text style={[ui.bold, { flex: 1 }]}>{horse?.ime ?? 'Prosto'}</Text>
-                  </View>
-                </Pressable>
-              );
-            })}
+      <View style={ui.card}>
+        <View style={[ui.row, { flexWrap: 'wrap', justifyContent: 'space-between' }]}>
+          <Text style={ui.bold}>
+            Dodeljeni boksi · {assigned.size} od {boxes.length}
+          </Text>
+          <Action label="Osveži" run={reload} />
+        </View>
+        <Text style={ui.note}>Dodelitev ne potrjuje trenutne prisotnosti konja.</Text>
+        {!boxes.length && <Text style={ui.note}>Ni še dodanih boksov.</Text>}
+      </View>
+      {groupBoxes(boxes).map(({ name, boxes: stableBoxes }, index) => {
+        const open = expanded[name] ?? (index === 0);
+        const count = stableBoxes.filter((box) => assigned.has(box.id)).length;
+        return (
+          <View key={name} style={[ui.card, { backgroundColor: '#e5e1db' }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: open }}
+              onPress={() => setExpanded({ ...expanded, [name]: !open })}
+              style={[ui.row, { minHeight: 44 }]}
+            >
+              <Text style={[ui.bold, { flex: 1 }]}>{name}</Text>
+              <Text style={ui.note}>
+                Dodeljeni · {count} od {stableBoxes.length}
+              </Text>
+              <Text style={ui.bold}>{open ? '▴' : '▾'}</Text>
+            </Pressable>
+            {open && stableBoxes.length > 0 && (
+              <View style={[ui.row, { flexWrap: 'wrap', alignItems: 'stretch' }]}>
+                {stableBoxes.map((box) => {
+                  const horse = assigned.get(box.id);
+                  return (
+                    <Pressable
+                      key={box.id}
+                      accessibilityRole={horse ? 'button' : undefined}
+                      disabled={!horse}
+                      onPress={() => select({ horse })}
+                      style={{
+                        flexBasis: '45%',
+                        flexGrow: 1,
+                        minHeight: 92,
+                        padding: 12,
+                        borderRadius: 8,
+                        borderColor: '#c9bfb3',
+                        borderWidth: 1,
+                        backgroundColor: horse ? '#faf8f4' : 'transparent',
+                      }}
+                    >
+                      <Text style={ui.eyebrow}>{box.ime}</Text>
+                      <View style={ui.row}>
+                        {horse ? (
+                          <HorsePhoto key={horse.id} horse={horse} size={36} />
+                        ) : (
+                          <Text
+                            style={[
+                              ui.bold,
+                              { backgroundColor: '#e6e9df', padding: 8, borderRadius: 16 },
+                            ]}
+                          >
+                            –
+                          </Text>
+                        )}
+                        <Text style={[ui.bold, { flex: 1 }]}>{horse?.ime ?? 'Nedodeljen'}</Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+                {stableBoxes.length % 2 === 1 && <View style={{ flexBasis: '45%', flexGrow: 1 }} />}
+              </View>
+            )}
           </View>
-        ))}
-      </View>
-      {empty}
-      {outside.map(row)}
+        );
+      })}
       {dialog}
     </>
   );

@@ -21,20 +21,9 @@ export function HorseMini({ horse }: { horse: Horse }) {
   );
 }
 
-function DemoHorseDialog({
-  horse,
-  close,
-  box = 0,
-}: {
-  horse?: Horse;
-  close: () => void;
-  box?: number;
-}) {
+function DemoHorseDialog({ horse, close }: { horse?: Horse; close: () => void }) {
   const { role, horses, setHorses } = useDemo();
   const [editing, set] = useState(!horse);
-  const available = Array.from({ length: 10 }, (_, i) => String(i + 1)).filter(
-    (n) => !horses.some((h) => h !== horse && h.box === +n),
-  );
   return (
     <Dialog title={horse ? horse.name : 'Dodaj konja'} close={close}>
       <Image source={portrait} style={{ height: 165, width: '100%', borderRadius: 16 }} />
@@ -43,7 +32,6 @@ function DemoHorseDialog({
           fields={[
             ['name', 'Ime', horse?.name ?? ''],
             ['breed', 'Pasma · letnica', horse?.breed ?? ''],
-            ['box', 'Boks · Hlev A', String(horse?.box ?? box), ['0', ...available]],
             ['feed', 'Hranjenje', horse?.feed ?? '', 'long'],
             ['field', 'Izpust', horse?.field ?? ''],
             ['walker', 'Sprehajalec', horse?.walker ?? ''],
@@ -64,13 +52,12 @@ function DemoHorseDialog({
               walker: v.walker,
               friends: v.friends,
               care: v.care,
-              box: +v.box,
             };
             setHorses(horse ? horses.map((h) => (h === horse ? item : h)) : [...horses, item]);
             close();
           }}
         >
-          <Text style={ui.note}>0 pomeni brez določenega boksa. Fotografija je vzorčna.</Text>
+          <Text style={ui.note}>Fotografija je vzorčna.</Text>
         </Form>
       ) : (
         horse && (
@@ -79,8 +66,7 @@ function DemoHorseDialog({
               {horse.owner === role && <Action icon="edit" label="Uredi" run={() => set(true)} />}
             </Title>
             <Text style={ui.note}>
-              {horse.owner === 'vodja' ? 'Klubski konj' : 'Zasebni konj'} ·{' '}
-              {horse.box ? 'Boks ' + horse.box : 'Brez boksa'}
+              {horse.owner === 'vodja' ? 'Klubski konj' : 'Zasebni konj'}
             </Text>
             <Row title="Hranjenje" sub={horse.feed} />
             <Row title="Izpust" sub={horse.field} />

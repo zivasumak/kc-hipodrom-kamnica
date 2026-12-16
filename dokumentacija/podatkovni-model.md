@@ -11,7 +11,7 @@ Podatke bova shranjevali v **Supabase PostgreSQL**. Za zdaj so določene glavne 
 | Entiteta | Predvideni podatki | Namen |
 |---|---|---|
 | **Uporabniški profil** | ID uporabnika, ime, vloga, vidnost prisotnosti | Podatki o uporabniku, povezani s prijavo v Supabase Authentication. |
-| **Konj** | ID, ime, lastnik, sklic na fotografijo, pasma, letnica rojstva, boks, prehrana, navodila za sprehajalko in izpust, kompatibilnost, posebna nega, opombe | Podatki o posameznem konju in njegovi oskrbi. |
+| **Konj** | ID, ime, lastnik, sklic na fotografijo, pasma, letnica rojstva, ID boksa, prehrana, navodila za sprehajalko in izpust, kompatibilnost, posebna nega, opombe | Podatki o posameznem konju in njegovi oskrbi. |
 | **Objekt** | ID, ime, vrsta, kapaciteta, položaj na tlorisu | Podatki o manežah, sprehajalki, izpustih, boksih in drugih objektih. |
 | **Dnevni načrt** | ID, uporabnik, datum, predvideni prihod in odhod | Napoved uporabnikovega obiska. |
 | **Napoved uporabe objekta** | ID, dnevni načrt, objekt, začetek in konec uporabe, število konj, povezani termin | Posamezna uporaba objekta v okviru dnevnega načrta. |
@@ -43,13 +43,15 @@ A01 uporablja lokalni datum načrta oziroma termina in polodprte časovne interv
 
 `napovedi_uporabe.stevilo_konj` ima privzeto vrednost 1. `organizirani_termini.stevilo_konj` je za nove neekskluzivne termine obvezno. Stari termini brez tega podatka vrnejo neznano zasedenost. Število udeležencev se ne pretvarja v število konj. Neprazen `termin_id` pomeni, da so vsi konji napovedi vključeni v termin. Povezavo lahko potrdi samo skrbniški postopek po preverjanju udeležbe. Napoved mora biti v celoti znotraj neekskluzivnega termina istega dne in objekta. Vsota vseh povezanih napovedi ne sme preseči števila konj termina. Pred spreminjanjem potrjenih podatkov mora skrbnik povezavo odstraniti. Ob izbrisu termina ostane napoved samostojna. Delno vključeno skupino je treba razdeliti na dve napovedi. Brez izrecne povezave ni mogoče sklepati, da zapisa pomenita istega konja.
 
-`objekti.oznaka` je enoličen ključ za uvoz. `casovni` loči objekte z napovedmi od boksov. V koordinatnem sistemu SVG (0, 450, 1200, 1600) sta pozicija_x in pozicija_y sidro napisa. Geometrija JSONB vsebuje polmer `r` ali `points` v obliki »x,y x,y x,y« s celimi pozitivnimi koordinatami. Zasuk je že v točkah. Tloris prikazuje 35 boksov s številko `number`. Upravljanje konj trenutno omogoča dodelitev boksov 1–10 v hlevu A prek `konji.boks`. Nastanitve se ne shranjujejo v tlorisu. [Namestitev in preizkus](a01.md).
+`objekti.oznaka` je enoličen ključ za uvoz. `casovni` loči objekte z napovedmi od boksov. V koordinatnem sistemu SVG (0, 450, 1200, 1600) sta pozicija_x in pozicija_y sidro napisa. Geometrija JSONB vsebuje polmer `r` ali `points` v obliki »x,y x,y x,y« s celimi pozitivnimi koordinatami. Zasuk je že v točkah. Tloris prikazuje 35 boksov s številko `number`. Podrobnosti boksa se povežejo s konjem prek ID-ja objekta. [Namestitev in preizkus](a01.md).
 
 Če je kapaciteta presežena, aplikacija uporabnika opozori, vendar mu ne prepreči oddaje napovedi. **Ekskluzivni organizirani termin** objekt rezervira za trening ali jahalno šolo; konfliktnega ekskluzivnega termina ni dovoljeno shraniti. Podatki o kompatibilnosti konj so namenjeni informativnim opozorilom, ne samodejnemu razporejanju.
 
 ### Konji in opravila
 
-V tabeli `konji` baza samodejno ustvari primarni ključ `id` (BIGINT). Obvezno polje `ime` mora vsebovati vsaj en znak, ki ni presledek ali drug beli znak. Hlev A ima trenutno deset boksov. Številka `boks` je lahko od 1 do 10 in se lahko pojavi le enkrat. Konj brez boksa ima vrednost `NULL`.
+V tabeli `konji` baza samodejno ustvari primarni ključ `id` (BIGINT). Obvezno polje `ime` mora vsebovati vsaj en znak, ki ni presledek ali drug beli znak. Neobvezni `konji.boks_id` (BIGINT UNIQUE) omogoča največ enega konja na boks. Vrednost `NULL` pomeni, da konj nima dodeljenega boksa. Baza samodejno nastavi `boks_vrsta` na konstanto `boks`. Sestavljeni tuji ključ na `objekti(id, vrsta)` prepreči izbiro druge vrste objekta, brisanje dodeljenega boksa in spremembo njegove vrste.
+
+Migracija za vsako staro številko od 1 do 10 poišče boks z ustrezno oznako od `b1` do `b10`. Če ujemanja ni, se ustavi pred odstranitvijo starega stolpca. Nove konje ustvarimo brez boksa. Samo vodja lahko prek `dodeli_boks` dodeli, zamenja ali odstrani boks klubskega ali zasebnega konja. Običajni vnos in urejanje konja ne vključujeta dodelitve.
 
 Neobvezna `letnica_rojstva` (INTEGER) mora biti štirimestna in ne sme presegati trenutnega leta. Neobvezna besedilna polja so `fotografija` (sklic na sliko), `pasma`, `prehrana`, `navodila_sprehajalka`, `navodila_izpust`, `kompatibilnost` (informativni opis), `posebna_nega` in `opombe`.
 
