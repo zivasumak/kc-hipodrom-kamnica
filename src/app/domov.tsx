@@ -1,3 +1,4 @@
+import { PresenceContext, useClubPresence } from '../data/usePresence';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useContext, useRef, useState } from 'react';
 import { Pressable, View, ScrollView, Text } from 'react-native';
@@ -36,7 +37,8 @@ export default function Domov() {
 }
 
 function MemberArea() {
-  const { role, name, email } = useProfile();
+  const { id, role, name, email } = useProfile();
+  const presence = useClubPresence(id);
   const store = useDemoState(role);
   const { tab } = useLocalSearchParams<{ tab?: string }>();
   const active = tabs[role].find((item) => item === tab) ?? 'home';
@@ -92,12 +94,19 @@ function MemberArea() {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={[ui.column, { padding: 14, paddingBottom: 32 }]}
           >
-            <Screen />
+            <PresenceContext.Provider value={presence}>
+              <Screen />
+            </PresenceContext.Provider>
           </ScrollView>
           <MemberNav role={role} active={active} go={go} />
           {menu && (
             <Dialog title="Moj račun" close={() => show(false)}>
-              {!!name && <Text style={ui.section}>{name}</Text>}
+              {!!name && (
+                <Text style={ui.section}>
+                  {name}
+                  {presence.badge(id)}
+                </Text>
+              )}
               <Text style={ui.body}>{email}</Text>
               <Text style={ui.note}>{roles[role]}</Text>
               <SignOutButton />

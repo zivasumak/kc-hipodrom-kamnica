@@ -1,3 +1,4 @@
+import { usePresence } from '../data/usePresence';
 import { useEffect, useState } from 'react';
 import { View, Text, Alert } from 'react-native';
 import { Action, Chips, Dialog, Form, Row, Tag, Title } from '../components/Controls';
@@ -18,6 +19,7 @@ function RequestDetails({
   request: TaskRequest;
   close: (feedback?: string) => void;
 }) {
+  const { badge } = usePresence();
   const { role } = useProfile();
   const { busy, submit, alert } = useTaskSave(() =>
     close('Zahtevek je že obravnavan ali pa odločitev ni dovoljena. Preveri osveženi seznam.'),
@@ -43,7 +45,12 @@ function RequestDetails({
       <Text style={ui.body}>
         {displayDate(request.datum)} · {request.predvideni_cas.slice(0, 5)}
       </Text>
-      {request.proposer && <Text style={ui.body}>Predlagatelj · {request.proposer}</Text>}
+      {request.proposer && (
+        <Text style={ui.body}>
+          Predlagatelj · {request.proposer}
+          {badge(request.predlagatelj_id)}
+        </Text>
+      )}
       <Row title="Navodila" sub={request.navodila} />
       <Text style={ui.note}>Oddano · {eventTime(request.ustvarjeno_ob)}</Text>
       {request.odloceno_ob && (
@@ -65,6 +72,7 @@ function RequestDetails({
 }
 
 function Requests() {
+  const { badge } = usePresence();
   const profile = useProfile();
   const [requests, setRequests] = useState<RequestPage | null>();
   const [page, setPage] = useState(0);
@@ -127,7 +135,7 @@ function Requests() {
               key={request.id}
               title={taskTypes[request.vrsta] + ' · ' + request.horse}
               sub={[
-                request.proposer,
+                request.proposer && request.proposer + badge(request.predlagatelj_id),
                 displayDate(request.datum) + ' · ' + request.predvideni_cas.slice(0, 5),
                 requestStatuses[request.status],
               ]

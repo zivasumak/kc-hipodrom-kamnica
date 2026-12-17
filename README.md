@@ -112,7 +112,7 @@ Projektna dokumentacija je v mapi [`dokumentacija`](./dokumentacija/). V njej so
 
 ## Trenutno stanje
 
-Skupni odjemalec Supabase uporablja generirane TypeScript tipe sheme `public`. [Tloris A01](./dokumentacija/a01.md) uporablja Supabase. [Dnevno načrtovanje A02](./dokumentacija/a02.md) zapisuje napovedi v Supabase. Urejanje objektov še uporablja demonstracijske podatke.
+Skupni odjemalec Supabase uporablja generirane TypeScript tipe sheme `public`. [Tloris A01](./dokumentacija/a01.md) uporablja Supabase. [Dnevno načrtovanje A02](./dokumentacija/a02.md) zapisuje napovedi v Supabase. [Prisotnost A03](./dokumentacija/a03.md) uporablja ločeno evidenco dejanskih obiskov. Urejanje objektov še uporablja demonstracijske podatke.
 
 Prijava, profili konj in upravljanje opravil uporabljajo podatke iz Supabase. Član in trener v zavihku Opravila oddajata zahtevke za svoje konje. V Sporočilih spremljata status, vodja pa tam zahtevke potrjuje ali zavrača. Potrditev ustvari opravilo. Obvestila in pošiljanje sporočil so še predstavitveni.
 

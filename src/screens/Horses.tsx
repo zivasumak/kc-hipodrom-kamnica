@@ -1,7 +1,8 @@
+import { usePresence } from '../data/usePresence';
 import { useEffect, useRef, useState } from 'react';
 import { View, Text, Image, Pressable } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { useDemo } from '../data/store';
+import { Presence } from '../components/Presence';
 import { useProfile } from '../data/useAuth';
 import { assignBox, loadBoxes, loadHorses, photoUrl, saveHorse, savePhoto } from '../data/horses';
 import { roles } from '../data/fixtures';
@@ -371,7 +372,7 @@ export function Horses() {
         {!boxes.length && <Text style={ui.note}>Ni še dodanih boksov.</Text>}
       </View>
       {groupBoxes(boxes).map(({ name, boxes: stableBoxes }, index) => {
-        const open = expanded[name] ?? (index === 0);
+        const open = expanded[name] ?? index === 0;
         const count = stableBoxes.filter((box) => assigned.has(box.id)).length;
         return (
           <View key={name} style={[ui.card, { backgroundColor: '#e5e1db' }]}>
@@ -440,7 +441,7 @@ export function Horses() {
 
 export function Profile() {
   const { name, email, role } = useProfile();
-  const { visible, setVisible, attendance } = useDemo();
+  const { state } = usePresence();
   const [panel, set] = useState('');
   const close = () => set('');
   return (
@@ -451,7 +452,10 @@ export function Profile() {
           {initials(name || email)}
         </Text>
         <View style={{ flex: 1 }}>
-          <Text style={[ui.section, { color: 'white' }]}>{name || email}</Text>
+          <Text style={[ui.section, { color: 'white' }]}>
+            {name || email}
+            {state?.mine.aktiven ? ' · Active' : ''}
+          </Text>
           <Text style={[ui.note, { color: '#ddd' }]}>{roles[role]}</Text>
         </View>
       </View>
@@ -464,14 +468,20 @@ export function Profile() {
           sub="Potisna obvestila in e-pošta · demo"
           run={() => set('Obvestila')}
         />
-        {role !== 'konjar' && (
-          <Row
-            icon="shield"
-            title="Zasebnost prisotnosti"
-            sub={visible[role] ? 'Vidno članom kluba' : 'Samo jaz'}
-            run={() => set('Zasebnost prisotnosti')}
-          />
-        )}
+        <Row
+          icon="shield"
+          title={role === 'konjar' ? 'Moji obiski' : 'Zasebnost prisotnosti'}
+          sub={
+            role === 'konjar'
+              ? 'Vedno vidno vsem uporabnikom'
+              : state
+                ? state.mine.vidno
+                  ? 'Vidno članom kluba'
+                  : 'Samo jaz'
+                : 'Moji obiski'
+          }
+          run={() => set(role === 'konjar' ? 'Moji obiski' : 'Zasebnost prisotnosti')}
+        />
         <Row icon="profile" title="E-poštni naslov" sub={email} />
       </View>
       {!!panel && (
@@ -488,24 +498,7 @@ export function Profile() {
               <Text style={ui.note}>Demo · obvestila se ne pošiljajo.</Text>
             </Form>
           ) : (
-            <>
-              <Form
-                fields={[['visible', 'Vidno članom kluba', String(visible[role]), 'toggle']]}
-                save={(v) => {
-                  setVisible({ ...visible, [role]: v.visible === 'true' });
-                  close();
-                }}
-              />
-              {attendance
-                .filter((a) => a.role === role)
-                .map((a, i) => (
-                  <Row
-                    key={i}
-                    title={'Prihod · ' + a.arrival}
-                    sub={a.departure ? 'Odhod · ' + a.departure : 'Na klubu'}
-                  />
-                ))}
-            </>
+            <Presence settings />
           )}
         </Dialog>
       )}

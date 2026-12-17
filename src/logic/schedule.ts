@@ -17,9 +17,6 @@ export function timeValue(value: string) {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return NaN;
   return Number(value.slice(0, 2)) + Number(value.slice(3)) / 60;
 }
-export function stamp() {
-  return new Date().toLocaleString('sl-SI');
-}
 export function initials(name: string) {
   return name
     .split(' ')

@@ -1,81 +1,17 @@
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { View, Text } from 'react-native';
-import { useDemo } from '../data/store';
+import { Presence } from '../components/Presence';
 import { useProfile } from '../data/useAuth';
-import { visiblePeople, weather } from '../data/fixtures';
+import { weather } from '../data/fixtures';
 import { ClubMap } from '../components/ClubMap';
 import { Action, Dialog, Row } from '../components/Controls';
-import { Icon } from '../components/Icon';
 import { ui, color } from '../theme';
-import { stamp, initials } from '../logic/schedule';
 import { Planner } from '../components/Planner';
 import { loadProgress, pendingRequestCount } from '../data/tasks';
 import { localDate, displayDate } from '../logic/tasks';
 import { Places } from './Management';
 
-function Presence() {
-  const { role, names, attendance, setAttendance, visible } = useDemo();
-  const current = attendance.find((a) => a.role === role && !a.departure);
-  const people = [
-    ...attendance
-      .filter((a) => !a.departure && (visible[a.role] || a.role === role))
-      .map((a) => (a.role === role ? 'Ti' : names[a.role])),
-    ...visiblePeople,
-  ];
-  function toggle() {
-    setAttendance(
-      current
-        ? attendance.map((a) => (a === current ? { ...a, departure: stamp() } : a))
-        : [...attendance, { role, arrival: stamp() }],
-    );
-  }
-  return (
-    <View style={[ui.card, { padding: 0, overflow: 'hidden' }]}>
-      <View style={{ padding: 16, gap: 12 }}>
-        <View style={ui.row}>
-          <View style={{ backgroundColor: '#edf0e9', padding: 12, borderRadius: 15 }}>
-            <Icon name={current ? 'check' : 'club'} ink={color.olive} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[ui.eyebrow, { color: color.olive }]}>Moja prisotnost</Text>
-            <Text style={ui.bold}>{current ? 'Trenutno si na klubu' : 'Si pravkar prispela?'}</Text>
-            <Text style={ui.note}>
-              {current
-                ? visible[role]
-                  ? 'Vidno članom kluba'
-                  : 'Vidno samo tebi'
-                : 'Ob prihodu označi svojo prisotnost.'}
-            </Text>
-          </View>
-        </View>
-        <Action
-          label={current ? 'Zapustil sem klub' : 'Prišel sem na klub'}
-          kind={current ? 'light' : 'olive'}
-          run={toggle}
-        />
-      </View>
-      <View style={{ backgroundColor: '#faf9f7', padding: 16, gap: 8 }}>
-        <View style={ui.row}>
-          <View style={{ flex: 1 }}>
-            <Text style={ui.bold}>Kdo je na klubu?</Text>
-            <Text style={ui.note}>Vidnih oseb · {people.length}</Text>
-          </View>
-          {people.map((p, i) => (
-            <Text
-              key={i}
-              style={[ui.bold, { backgroundColor: '#e9e4dc', borderRadius: 18, padding: 8 }]}
-            >
-              {initials(p)}
-            </Text>
-          ))}
-        </View>
-        <Text style={ui.note}>{people.join('  ·  ')}</Text>
-        <Text style={ui.note}>Prikazane so le vidne prisotnosti drugih članov.</Text>
-      </View>
-    </View>
-  );
-}
 function TodayProgress({ manager = false }) {
   const [progress, setProgress] = useState<Awaited<ReturnType<typeof loadProgress>> | null>();
   const today = localDate();
@@ -149,7 +85,7 @@ export function Home() {
         </View>
       </View>
       {member && <Planner />}
-      {member && <Presence />}
+      <Presence />
       {role === 'konjar' && (
         <View style={[ui.card, ui.row, { backgroundColor: color.ink }]}>
           <TodayProgress />
