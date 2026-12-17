@@ -1,14 +1,13 @@
 import { createContext, useContext, useState } from 'react';
 import { facilities } from './demo';
 import { initialHorses, profiles, clubInfo, initialSessions } from './fixtures';
-import type { Role, Plan } from '../types/demo';
+import type { Role } from '../types/demo';
 import type { Facility } from '../types/club';
 
 export function useDemoState(role: Role) {
   const [horses, setHorses] = useState(initialHorses);
   const [places, setPlaces] = useState<Facility[]>(facilities);
   const [sessions, setSessions] = useState(initialSessions);
-  const [plans, setPlans] = useState<Plan[]>([]);
   const [club, setClub] = useState(clubInfo);
   const [visible, setVisible] = useState<Record<Role, boolean>>({
     clan: true,
@@ -19,7 +18,6 @@ export function useDemoState(role: Role) {
   const [attendance, setAttendance] = useState<
     { role: Role; arrival: string; departure?: string }[]
   >([]);
-  const [skipped, setSkipped] = useState<Role[]>([]);
   return {
     role,
     names: profiles,
@@ -29,16 +27,12 @@ export function useDemoState(role: Role) {
     setPlaces,
     sessions,
     setSessions,
-    plans,
-    setPlans,
     club,
     setClub,
     visible,
     setVisible,
     attendance,
     setAttendance,
-    skipped,
-    setSkipped,
   };
 }
 // Ta kontekst vsebuje le lokalne vzorce, nikoli seje ali pravic Supabase.

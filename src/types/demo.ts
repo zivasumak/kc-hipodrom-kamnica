@@ -12,4 +12,3 @@ export type Horse = {
 };
 export type Usage = { key: string; id: string; day: number; start: number; end: number };
 export type Session = Usage & { name: string; size: number; exclusive: boolean };
-export type Plan = Usage & { role: Role; arrival: number; departure: number; horse: string };
