@@ -10,13 +10,18 @@ const local = new Intl.DateTimeFormat('en-GB', {
   hourCycle: 'h23',
 });
 
-export function clubTime(date: Date) {
+export function clubClock(date: Date) {
   const parts = Object.fromEntries(local.formatToParts(date).map((p) => [p.type, p.value]));
   const minutes = Number(parts.hour) * 60 + Number(parts.minute);
   return {
     day: [parts.year, parts.month, parts.day].join('-'),
-    index: Math.floor((minutes - 300) / 15),
+    minutes,
   };
+}
+
+export function clubTime(date: Date) {
+  const { day, minutes } = clubClock(date);
+  return { day, index: Math.floor((minutes - 300) / 15) };
 }
 
 // UTC je tu koledarska os. Lokalni dan ob premiku ure nima nujno 24 ur.

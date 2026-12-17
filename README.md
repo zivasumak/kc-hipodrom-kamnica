@@ -40,7 +40,7 @@ Ob prvem zagonu v korenu projekta kopiraj `.env.example` v `.env.local`. V [Supa
 
 Vrednosti `EXPO_PUBLIC_*` so vidne v aplikaciji, zato uporabi samo javni ključ. Git ignorira `.env.local`. Po spremembi nastavitev znova naloži aplikacijo.
 
-Za preizkus konj, boksov in opravil uporabi lokalni Supabase z migracijami do vključno `20261216150000_boks_dodeljen.sql` in [objekti A01](./supabase/a01_objekti.sql). Pri nadgradnji baze s starimi dodelitvami morajo biti ustrezni objekti vneseni že pred migracijo `20261216120000_dejanski_boksi.sql`. Za en zagon v emulatorju Android lahko v terminalu izpustiš nalaganje datotek `.env` in uporabiš lokalni javni ključ `Publishable` iz `supabase status`.
+Za preizkus aplikacije uporabi lokalni Supabase z vsemi [migracijami](./supabase/migrations/) v časovnem vrstnem redu in [objekti A01](./supabase/a01_objekti.sql). Pri nadgradnji baze s starimi dodelitvami morajo biti ustrezni objekti vneseni že pred migracijo `20261216120000_dejanski_boksi.sql`. Za en zagon v emulatorju Android lahko v terminalu izpustiš nalaganje datotek `.env` in uporabiš lokalni javni ključ `Publishable` iz `supabase status`.
 
 ```bash
 EXPO_NO_DOTENV=1 EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY="<lokalni javni ključ>" npx expo start --clear
@@ -112,7 +112,7 @@ Projektna dokumentacija je v mapi [`dokumentacija`](./dokumentacija/). V njej so
 
 ## Trenutno stanje
 
-Skupni odjemalec Supabase uporablja generirane TypeScript tipe sheme `public`. [Tloris A01](./dokumentacija/a01.md) uporablja Supabase. [Dnevno načrtovanje A02](./dokumentacija/a02.md) zapisuje napovedi v Supabase. [Prisotnost A03](./dokumentacija/a03.md) uporablja ločeno evidenco dejanskih obiskov. Urejanje objektov še uporablja demonstracijske podatke.
+Skupni odjemalec Supabase uporablja generirane TypeScript tipe sheme `public`. [Tloris A01](./dokumentacija/a01.md) uporablja Supabase. [Dnevno načrtovanje A02](./dokumentacija/a02.md) zapisuje napovedi v Supabase. [Prisotnost A03](./dokumentacija/a03.md) uporablja ločeno evidenco dejanskih obiskov. [Treningi in jahalna šola A04](./dokumentacija/a04.md) uporabljajo skupni urnik in izračun A01. Urejanje objektov še uporablja demonstracijske podatke.
 
 Prijava, profili konj in upravljanje opravil uporabljajo podatke iz Supabase. Član in trener v zavihku Opravila oddajata zahtevke za svoje konje. V Sporočilih spremljata status, vodja pa tam zahtevke potrjuje ali zavrača. Potrditev ustvari opravilo. Obvestila in pošiljanje sporočil so še predstavitveni.
 

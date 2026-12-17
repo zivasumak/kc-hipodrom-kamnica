@@ -42,3 +42,18 @@ export async function saveVisit(day: string, visit: Visit | false) {
         : 'Zapis ni potrjen. Preveri povezavo in poskusi znova.',
     );
 }
+
+export async function readReservations(day: string, signal?: AbortSignal) {
+  const controller = signal ? undefined : new AbortController();
+  const timer = controller && setTimeout(() => controller.abort(), 15000);
+  try {
+    const { data, error } = await supabase
+      .rpc('rezervacije_objektov', { p_datum: day })
+      .abortSignal(signal ?? controller!.signal);
+    if (error || !data)
+      throw Error('Rezervacij ni mogoče preveriti. Preveri povezavo in poskusi znova.');
+    return data;
+  } finally {
+    clearTimeout(timer);
+  }
+}

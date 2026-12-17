@@ -1,60 +1,38 @@
 import { useEffect, useState } from 'react';
-import { Alert, AppState, Pressable, Text, TextInput, View } from 'react-native';
-import { Icon } from './Icon';
+import { Alert, AppState, Text, View } from 'react-native';
+import { DayPicker, Times } from './ScheduleFields';
 import { useProfile } from '../data/useAuth';
 import { useForecast } from '../data/useForecast';
-import { loadVisits, saveVisit } from '../data/visits';
+import { loadVisits, saveVisit, readReservations } from '../data/visits';
 import { clubTime, daysFrom, time } from '../logic/occupancy';
-import { forecastLabel, validate, type Visit, type Use } from '../logic/visits';
+import {
+  forecastLabel,
+  validate,
+  reservationWarnings,
+  type Visit,
+  type Use,
+} from '../logic/visits';
 import { Action, Chips, Dialog } from './Controls';
-import { ui, color } from '../theme';
+import { ui } from '../theme';
 
 type Data = Awaited<ReturnType<typeof loadVisits>>;
-const visitDate = new Intl.DateTimeFormat('sl-SI', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'Europe/Ljubljana',
-});
-const weekday = new Intl.DateTimeFormat('sl-SI', {
-  weekday: 'long',
-  timeZone: 'Europe/Ljubljana',
-});
 function today() {
   return clubTime(new Date()).day;
 }
 function range(v: Visit) {
   return v.arrival + '–' + v.departure;
 }
-function Times({
-  labels,
-  values,
-  change,
-}: {
-  labels: string[];
-  values: string[];
-  change: (i: number, v: string) => void;
-}) {
-  return (
-    <View style={ui.row}>
-      {labels.map((label, i) => (
-        <View key={label} style={{ flex: 1 }}>
-          <Text style={ui.note}>{label}</Text>
-          <TextInput
-            accessibilityLabel={label}
-            selectTextOnFocus
-            keyboardType="number-pad"
-            value={values[i]}
-            placeholder="HH:MM"
-            style={[ui.bold, { backgroundColor: color.paper, borderRadius: 12, padding: 12 }]}
-            onChangeText={(s) => {
-              const digits = s.replace(/\D/g, '').slice(0, 4);
-              change(i, digits.length > 2 ? digits.slice(0, 2) + ':' + digits.slice(2) : digits);
-            }}
-          />
-        </View>
-      ))}
-    </View>
+function confirmReserved(warnings: string[]) {
+  return new Promise<boolean>((resolve) =>
+    Alert.alert(
+      'Pozor! Rezerviran objekt',
+      warnings.join('\n\n'),
+      [
+        { text: 'Uredi načrt', style: 'cancel', onPress: () => resolve(false) },
+        { text: 'Vseeno shrani', onPress: () => resolve(true) },
+      ],
+      { cancelable: true, onDismiss: () => resolve(false) },
+    ),
   );
 }
 
@@ -80,33 +58,6 @@ function Editor({
   const preview = JSON.stringify(issue ? [] : v.uses);
   const { snapshot, refresh, pending } = useForecast(day, preview);
   const places = snapshot?.places?.filter((p) => p.day.length) ?? [];
-  const index = days.indexOf(day);
-  const date = new Date(day);
-  function dayArrow(step: -1 | 1) {
-    const next = days[index + step];
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={step < 0 ? 'Prejšnji dan' : 'Naslednji dan'}
-        accessibilityState={{ disabled: !next }}
-        disabled={!next}
-        onPress={() => {
-          setDay(next);
-          setError('');
-        }}
-        style={({ pressed }) => ({
-          width: 44,
-          height: 44,
-          alignItems: 'center',
-          justifyContent: 'center',
-          opacity: !next ? 0.22 : pressed ? 0.55 : 1,
-          transform: [{ scaleX: step }],
-        })}
-      >
-        <Icon name="arrow" ink={color.olive} />
-      </Pressable>
-    );
-  }
   function update(p: Partial<Visit>) {
     setError('');
     setDrafts({ ...drafts, [day]: { ...v, ...p } });
@@ -119,6 +70,14 @@ function Editor({
     }
     setBusy(true);
     try {
+      if (!remove && v.uses.length) {
+        const warnings = reservationWarnings(v.uses, await readReservations(day));
+        if (warnings.length && !(await confirmReserved(warnings))) {
+          setBusy(false);
+          refresh();
+          return;
+        }
+      }
       await saveVisit(day, remove ? false : v);
       done();
     } catch (e) {
@@ -134,16 +93,15 @@ function Editor({
       }}
     >
       <View pointerEvents={busy ? 'none' : 'auto'} style={{ gap: 12 }}>
-        <View style={[ui.row, { backgroundColor: color.paper, borderRadius: 14, gap: 0 }]}>
-          {dayArrow(-1)}
-          <View accessibilityLiveRegion="polite" style={{ flex: 1, alignItems: 'center', paddingVertical: 8 }}>
-            <Text style={[ui.eyebrow, { color: color.olive }]}>
-              {index === 0 ? 'Danes' : index === 1 ? 'Jutri' : weekday.format(date)}
-            </Text>
-            <Text style={[ui.bold, { textAlign: 'center' }]}>{visitDate.format(date)}</Text>
-          </View>
-          {dayArrow(1)}
-        </View>
+        <DayPicker
+          day={day}
+          first={first}
+          days={days}
+          setDay={(next) => {
+            setDay(next);
+            setError('');
+          }}
+        />
         <Text style={ui.bold}>Ali prideš v klub?</Text>
         <Times
           labels={['Prihod', 'Odhod']}
@@ -163,6 +121,7 @@ function Editor({
         {v.uses.map((u, i) => {
           const change = (patch: Partial<Use>) =>
             update({ uses: v.uses.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+          const warnings = reservationWarnings([u], snapshot?.reservations ?? []);
           const place = places.find((p) => p.id === u.place);
           return (
             <View
@@ -180,6 +139,28 @@ function Editor({
                 values={[u.a, u.b]}
                 change={(j, s) => change(j ? { b: s } : { a: s })}
               />
+              {warnings.length > 0 && (
+                <View
+                  accessibilityRole="alert"
+                  accessibilityLiveRegion="polite"
+                  style={{
+                    padding: 14,
+                    borderRadius: 12,
+                    backgroundColor: '#fff0df',
+                    borderLeftColor: '#ad481e',
+                    borderLeftWidth: 4,
+                    gap: 6,
+                  }}
+                >
+                  <Text style={[ui.bold, { color: '#862d14' }]}>Pozor! Rezerviran objekt</Text>
+                  {warnings.map((text) => (
+                    <Text key={text} style={[ui.body, { color: '#742d17' }]}>
+                      {text}
+                    </Text>
+                  ))}
+                  <Text style={ui.note}>Napoved lahko vseeno shraniš.</Text>
+                </View>
+              )}
               <Text style={ui.note}>Konji · izbereš lahko več</Text>
               <View style={[ui.row, { flexWrap: 'wrap' }]}>
                 {data.horses.map((h) => {

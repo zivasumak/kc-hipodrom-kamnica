@@ -1,3 +1,4 @@
+import type { Database } from '../types/database.types';
 import type { Place } from './occupancy';
 export type Use = { place: number; a: string; b: string; horses: number[] };
 export type Visit = { arrival: string; departure: string; uses: Use[] };
@@ -25,7 +26,7 @@ export function validate(v: Visit) {
       return 'Isti konj ima prekrivajoča se časa uporabe.';
   }
 }
-export function forecastLabel(p: Pick<Place, 'capacity' | 'day'>, u: Use) {
+export function forecastLabel(p: Pick<Place, 'capacity' | 'day'>, u: Pick<Use, 'a' | 'b'>) {
   const slots = p.day.slice(
     Math.floor((minutes(u.a) - 300) / 15),
     Math.ceil((minutes(u.b) - 300) / 15),
@@ -34,11 +35,39 @@ export function forecastLabel(p: Pick<Place, 'capacity' | 'day'>, u: Use) {
   const peak = Math.max(...slots.map((s) => s.count ?? 0));
   const text = peak > p.capacity ? 'Prezasedeno' : peak === p.capacity ? 'Polno' : '';
   return [
-    slots.some((s) => s.reserved.length) ? 'Ekskluzivni termin' : '',
     text,
     slots.some((s) => s.count === null) ? 'Delno neznana zasedenost' : '',
     peak + '/' + p.capacity,
   ]
     .filter(Boolean)
     .join(' · ');
+}
+
+export type Reservation =
+  Database['public']['Functions']['rezervacije_objektov']['Returns'][number];
+
+// Četrturni vrh ne pove, ali se konkretni minuti res prekrivata.
+export function reservationWarnings(uses: Use[], reservations: Reservation[]) {
+  return reservations
+    .filter((r) =>
+      uses.some((u) => {
+        const a = minutes(u.a),
+          b = minutes(u.b);
+        return (
+          u.place === r.objekt_id &&
+          a >= 300 &&
+          a < b &&
+          a < minutes(r.konec.slice(0, 5)) &&
+          b > minutes(r.zacetek.slice(0, 5))
+        );
+      }),
+    )
+    .map((r) => {
+      const purpose = r.vrsta === 'trening' ? 'trening' : 'jahalno šolo';
+      const from = r.zacetek.slice(0, 5).replace(':', '.');
+      const to = r.konec.slice(0, 5).replace(':', '.');
+      return (
+        r.ime + ' · Celoten objekt je med ' + from + ' in ' + to + ' rezerviran za ' + purpose + '.'
+      );
+    });
 }

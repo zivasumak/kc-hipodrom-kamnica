@@ -1,9 +1,17 @@
+import { readReservations } from './visits';
+import type { Reservation } from '../logic/visits';
 import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { supabase } from './supabase';
 import { parsePlace, type Place } from '../logic/occupancy';
 
-type Snapshot = { day: string; preview?: string; places?: Place[]; error?: boolean };
+type Snapshot = {
+  day: string;
+  preview?: string;
+  places?: Place[];
+  reservations?: Reservation[];
+  error?: boolean;
+};
 
 export function useForecast(day: string, preview?: string) {
   const [snapshot, setSnapshot] = useState<Snapshot>();
@@ -60,15 +68,18 @@ export function useForecast(day: string, preview?: string) {
       const timeout = setTimeout(() => current.abort(), 15000);
       let failed = false;
       try {
-        const { data, error } = await supabase
-          .rpc('pregled_zasedenosti_v2', {
-            p_datum: day,
-            p_osnutek: preview ? JSON.parse(preview) : undefined,
-          })
-          .abortSignal(current.signal);
+        const [{ data, error }, reservations] = await Promise.all([
+          supabase
+            .rpc('pregled_zasedenosti_v2', {
+              p_datum: day,
+              p_osnutek: preview ? JSON.parse(preview) : undefined,
+            })
+            .abortSignal(current.signal),
+          preview === undefined ? undefined : readReservations(day, current.signal),
+        ]);
         if (stopped || current !== request) return;
         if (error || !data) throw Error('RPC');
-        setSnapshot({ day, preview, places: data.map(parsePlace) });
+        setSnapshot({ day, preview, reservations, places: data.map(parsePlace) });
       } catch {
         if (stopped || current !== request) return;
         setSnapshot({ day, preview, error: true });

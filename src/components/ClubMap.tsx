@@ -1,19 +1,11 @@
 import { useEffect, useState } from 'react';
 import { AppState, ActivityIndicator, Pressable, Text, View } from 'react-native';
-import {
-  clubTime,
-  daysFrom,
-  displayDay,
-  intervalSelection,
-  intervalsFrom,
-  slots,
-  states,
-  summary,
-} from '../logic/occupancy';
+import { clubTime, daysFrom, intervalSelection, slots, states, summary } from '../logic/occupancy';
 import { useForecast } from '../data/useForecast';
 import { ui } from '../theme';
 import { Action, Dialog } from './Controls';
 import { FacilitySheet } from './FacilitySheet';
+import { ForecastPicker } from './ForecastPicker';
 import { MapViewport } from './MapViewport';
 
 function useClubClock() {
@@ -41,7 +33,7 @@ function useClubClock() {
 export function ClubMap() {
   const now = useClubClock();
   const [manual, set] = useState<{ day: string; index: number }>();
-  const [picker, open] = useState<'day' | 'time' | 'list'>();
+  const [picker, open] = useState<'list'>();
   const [id, select] = useState<number>();
   const days = daysFrom(now.day);
   const liveTime = !manual || !days.includes(manual.day);
@@ -64,39 +56,14 @@ export function ClubMap() {
       {now.index < 0 && (
         <Text style={ui.bold}>Klub do 05.00 ne obratuje. Prikazani so intervali obratovanja.</Text>
       )}
-      <View style={[ui.row, { flexWrap: 'wrap' }]}>
-        <Action label={displayDay(day) + ' ▾'} run={() => open('day')} />
-        <Action label={slots[index] + ' ▾'} run={() => open('time')} />
-      </View>
-      {picker && picker !== 'list' && (
-        <Dialog
-          title={picker === 'day' ? 'Izberi datum' : 'Izberi interval'}
-          close={() => open(undefined)}
-        >
-          <View style={[ui.row, { flexWrap: 'wrap' }]}>
-            {picker === 'day'
-              ? days.map((value) => (
-                  <Action
-                    key={value}
-                    kind={day === value ? 'olive' : 'light'}
-                    label={displayDay(value)}
-                    run={() => {
-                      set({ day: value, index: intervalSelection(now, value, index).index });
-                      open(undefined);
-                    }}
-                  />
-                ))
-              : intervalsFrom(first).map(({ label, index: i }) => (
-                  <Action
-                    key={i}
-                    kind={index === i ? 'olive' : 'light'}
-                    label={label}
-                    run={() => choose(i)}
-                  />
-                ))}
-          </View>
-        </Dialog>
-      )}
+      <ForecastPicker
+        days={days}
+        day={day}
+        first={first}
+        index={index}
+        choose={choose}
+        setDay={(value) => set({ day: value, index: intervalSelection(now, value, index).index })}
+      />
       {!snapshot ? (
         <ActivityIndicator accessibilityLabel="Nalaganje tlorisa" />
       ) : snapshot.error ? (

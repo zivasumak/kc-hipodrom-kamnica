@@ -1,13 +1,12 @@
 import { createContext, useContext, useState } from 'react';
 import { facilities } from './demo';
-import { initialHorses, profiles, clubInfo, initialSessions } from './fixtures';
+import { initialHorses, profiles, clubInfo } from './fixtures';
 import type { Role } from '../types/demo';
 import type { Facility } from '../types/club';
 
 export function useDemoState(role: Role) {
   const [horses, setHorses] = useState(initialHorses);
   const [places, setPlaces] = useState<Facility[]>(facilities);
-  const [sessions, setSessions] = useState(initialSessions);
   const [club, setClub] = useState(clubInfo);
   return {
     role,
@@ -16,8 +15,6 @@ export function useDemoState(role: Role) {
     setHorses,
     places,
     setPlaces,
-    sessions,
-    setSessions,
     club,
     setClub,
   };
