@@ -1,0 +1,55 @@
+import { supabase } from './supabase';
+import { trainingFields, trainingError, type Draft, type Training } from '../logic/training';
+
+export async function loadSchedule(day: string, signal: AbortSignal) {
+  const [rows, places, trainers] = await Promise.all([
+    supabase
+      .from('organizirani_termini')
+      .select('*')
+      .eq('datum', day)
+      .order('zacetek')
+      .order('id')
+      .abortSignal(signal),
+    supabase
+      .from('objekti')
+      .select('id,ime,kapaciteta')
+      .eq('casovni', true)
+      .in('oznaka', ['mala', 'velika', 'lonza'])
+      .order('ime')
+      .abortSignal(signal),
+    supabase.rpc('trenerji_terminov').abortSignal(signal),
+  ]);
+  if (!rows.data || !places.data || !trainers.data) throw Error('Urnik ni na voljo.');
+  return { day, rows: rows.data, places: places.data, trainers: trainers.data };
+}
+export type Schedule = Awaited<ReturnType<typeof loadSchedule>>;
+
+export async function writeTraining(draft: Draft, original?: Training, remove = false) {
+  const table = supabase.from('organizirani_termini');
+  const fields = trainingFields(draft);
+  // Prvotne vrednosti preprečijo prepis spremembe druge naprave.
+  const query = original
+    ? (remove ? table.delete() : table.update(fields)).match({
+        id: original.id,
+        datum: original.datum,
+        zacetek: original.zacetek,
+        konec: original.konec,
+        objekt_id: original.objekt_id,
+        trener_id: original.trener_id,
+        vrsta: original.vrsta,
+        ekskluzivno: original.ekskluzivno,
+      })
+    : table.insert(fields);
+  if (original) {
+    if (original.stevilo_konj === null) query.is('stevilo_konj', null);
+    else query.eq('stevilo_konj', original.stevilo_konj);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const { error } = await query.select('id').abortSignal(controller.signal).single();
+    if (error) throw Error(trainingError(error.code, error.message));
+  } finally {
+    clearTimeout(timer);
+  }
+}

@@ -1,5 +1,4 @@
-import type { Horse, Session } from '../types/demo';
-import { sessions } from './demo';
+import type { Horse } from '../types/demo';
 
 export const roles = {
   clan: 'Član',
@@ -58,16 +57,3 @@ export const initialHorses: Horse[] = [
     }),
   )
   .filter((h) => h.name);
-export const initialSessions: Session[] = [
-  ...sessions,
-  {
-    id: 'small',
-    day: 14,
-    start: 15,
-    end: 16,
-    name: 'Individualni trening',
-    size: 1,
-    exclusive: false,
-  },
-  { id: 'small', day: 14, start: 19, end: 20, name: 'Dresurni trening', size: 3, exclusive: false },
-].map((s, i) => ({ ...s, key: String(i) }));

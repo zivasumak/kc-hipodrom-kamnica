@@ -17,7 +17,8 @@ import { Home } from '../screens/Home';
 import { Tasks, Todo, Employees } from '../screens/Tasks';
 import { Messages } from '../screens/Messages';
 import { Profile, Horses } from '../screens/Horses';
-import { Club, School } from '../screens/Management';
+import { School } from '../screens/School';
+import { Club } from '../screens/Management';
 
 const screens = {
   home: Home,

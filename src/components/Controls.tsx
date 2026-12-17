@@ -13,7 +13,6 @@ import {
 import { color, ui } from '../theme';
 import { Button } from './Common';
 import { Icon, type SymbolName } from './Icon';
-import { days } from '../data/demo';
 
 export function Title({
   caption,
@@ -172,7 +171,9 @@ export function Chips({
   values,
   value,
   select,
+  disabled,
 }: {
+  disabled?: (value: string) => boolean;
   values: string[];
   value: string;
   select: (x: string) => void;
@@ -182,10 +183,12 @@ export function Chips({
       {values.map((v) => (
         <Pressable
           accessibilityRole="button"
-          accessibilityState={{ selected: v === value }}
+          disabled={disabled?.(v)}
+          accessibilityState={{ selected: v === value, disabled: disabled?.(v) }}
           key={v}
           onPress={() => select(v)}
           style={{
+            opacity: disabled?.(v) ? 0.4 : 1,
             padding: 10,
             borderWidth: 1,
             borderColor: color.line,
@@ -201,50 +204,12 @@ export function Chips({
     </View>
   );
 }
-export function DayStrip({ day, set }: { day: number; set: (v: number) => void }) {
-  return (
-    <View style={[ui.row, { gap: 5 }]}>
-      {days.map((d) => (
-        <Pressable
-          key={d.date}
-          accessibilityRole="button"
-          accessibilityState={{ selected: d.date === day }}
-          onPress={() => set(d.date)}
-          style={{
-            flex: 1,
-            alignItems: 'center',
-            paddingVertical: 8,
-            backgroundColor: d.date === day ? color.ink : 'white',
-            borderRadius: 13,
-          }}
-        >
-          <Text style={[ui.bold, { fontSize: 10, color: d.date === day ? 'white' : color.muted }]}>
-            {d.label}
-          </Text>
-          <Text style={[ui.section, { color: d.date === day ? 'white' : color.ink }]}>
-            {d.date}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
 export type Field = [
   key: string,
   label: string,
   initial: string,
   options?:
-    | string[]
-    | 'toggle'
-    | 'long'
-    | 'numeric'
-    | { dropdown: { value: string; label: string }[] },
-];
-export const dateField = (day: number): Field => [
-  'day',
-  'Datum · maj',
-  String(day),
-  days.map((d) => String(d.date)),
+    string[] | 'toggle' | 'long' | 'numeric' | { dropdown: { value: string; label: string }[] },
 ];
 export function Form({
   fields,
