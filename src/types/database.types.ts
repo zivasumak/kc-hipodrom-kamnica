@@ -116,10 +116,10 @@ export type Database = {
       }
       napovedi_uporabe: {
         Row: {
-          konj_id: number | null
           dnevni_nacrt_id: number
           id: number
           konec: string
+          konj_id: number | null
           objekt_id: number
           stevilo_konj: number
           termin_id: number | null
@@ -127,20 +127,20 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          konj_id?: number | null
           dnevni_nacrt_id: number
           id?: never
           konec: string
+          konj_id?: number | null
           objekt_id: number
           stevilo_konj?: number
           termin_id?: number | null
           zacetek: string
         }
         Update: {
-          konj_id?: number | null
           dnevni_nacrt_id?: number
           id?: never
           konec?: string
+          konj_id?: number | null
           objekt_id?: number
           stevilo_konj?: number
           termin_id?: number | null
@@ -148,17 +148,17 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "napovedi_uporabe_konj_id_fkey"
-            columns: ["konj_id"]
-            isOneToOne: false
-            referencedRelation: "konji"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "napovedi_uporabe_dnevni_nacrt_id_fkey"
             columns: ["dnevni_nacrt_id"]
             isOneToOne: false
             referencedRelation: "dnevni_nacrti"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "napovedi_uporabe_konj_id_fkey"
+            columns: ["konj_id"]
+            isOneToOne: false
+            referencedRelation: "konji"
             referencedColumns: ["id"]
           },
           {
@@ -360,6 +360,55 @@ export type Database = {
           },
         ]
       }
+      prisotnost_signal: {
+        Row: {
+          id: string
+          kanal: string
+          verzija: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          kanal: string
+          verzija?: string
+        }
+        Update: {
+          id?: string
+          kanal?: string
+          verzija?: string
+        }
+        Relationships: []
+      }
+      prisotnosti: {
+        Row: {
+          id: string
+          odhod: string | null
+          prihod: string
+          uporabnik_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          odhod?: string | null
+          prihod?: string
+          uporabnik_id: string
+        }
+        Update: {
+          id?: string
+          odhod?: string | null
+          prihod?: string
+          uporabnik_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prisotnosti_uporabnik_id_fkey"
+            columns: ["uporabnik_id"]
+            isOneToOne: false
+            referencedRelation: "uporabniki"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tloris_signal: {
         Row: {
           id: boolean
@@ -494,6 +543,31 @@ export type Database = {
         Args: { p_potrdi: boolean; p_zahtevek_id: number }
         Returns: undefined
       }
+      oznaci_prisotnost: {
+        Args: { p_prihod: boolean; p_verzija: string }
+        Returns: undefined
+      }
+      pregled_prisotnosti: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          aktiven: boolean
+          id: string
+          ime: string
+          verzija: string
+          vidno: boolean
+        }[]
+      }
+      pregled_prisotnosti_v2: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          aktiven: boolean
+          id: string
+          ime: string
+          skupaj: number
+          verzija: string
+          vidno: boolean
+        }[]
+      }
       pregled_zasedenosti: {
         Args: { p_datum: string }
         Returns: {
@@ -507,7 +581,6 @@ export type Database = {
           zacetek: string
         }[]
       }
-      shrani_obisk: { Args: { p_datum: string; p_obisk: Json }; Returns: undefined }
       pregled_zasedenosti_v2: {
         Args: { p_datum: string; p_osnutek?: Json }
         Returns: {
@@ -522,6 +595,10 @@ export type Database = {
         }[]
       }
       preklici_opravilo: { Args: { p_opravilo_id: number }; Returns: undefined }
+      shrani_obisk: {
+        Args: { p_datum: string; p_obisk: Json }
+        Returns: undefined
+      }
       shrani_opombo_lastnika: {
         Args: { p_opomba: string; p_opravilo_id: number }
         Returns: undefined

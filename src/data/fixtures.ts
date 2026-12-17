@@ -20,7 +20,6 @@ export const clubInfo = {
   email: 'info@kckamnica.si',
 };
 export const weather = '18°';
-export const visiblePeople = ['Andrej Lah', 'Jana Kralj'];
 export const notices = [
   {
     from: 'Obvestilo kluba · včeraj',

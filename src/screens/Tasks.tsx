@@ -1,3 +1,4 @@
+import { usePresence } from '../data/usePresence';
 import { useEffect, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { View, Text } from 'react-native';
@@ -15,7 +16,14 @@ import {
 import { Button } from '../components/Common';
 import { useProfile } from '../data/useAuth';
 import { loadHorses } from '../data/horses';
-import { cancelTask, completeTask, loadTasks, saveNote, saveTask, submitRequest } from '../data/tasks';
+import {
+  cancelTask,
+  completeTask,
+  loadTasks,
+  saveNote,
+  saveTask,
+  submitRequest,
+} from '../data/tasks';
 import { horseBox, type Horse } from '../logic/horses';
 import {
   canRequest,
@@ -115,7 +123,10 @@ function useTasks(from: string, to: string) {
   return { data, feedback, reload };
 }
 
-export function useTaskSave(onConflict?: () => void, denied = 'Opravilo lahko ustvari samo vodja.') {
+export function useTaskSave(
+  onConflict?: () => void,
+  denied = 'Opravilo lahko ustvari samo vodja.',
+) {
   const saving = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -234,9 +245,7 @@ export function TaskEditor({
       ) : (
         <>
           {horse && <HorseMini horse={horse} />}
-          {!manager && (
-            <Text style={ui.note}>Opravilo bo na seznamu šele po potrditvi vodje.</Text>
-          )}
+          {!manager && <Text style={ui.note}>Opravilo bo na seznamu šele po potrditvi vodje.</Text>}
           <Form
             fields={fields}
             busy={busy}
@@ -268,6 +277,7 @@ type DetailProps = {
 };
 
 function Details({ task, horse, reload, close, saved }: DetailProps) {
+  const { badge } = usePresence();
   const profile = useProfile();
   const allowed = taskActions(profile, horse.lastnik_id, task.status);
   const [mode, set] = useState<'view' | 'note' | 'edit' | 'cancel'>('view');
@@ -368,7 +378,10 @@ function Details({ task, horse, reload, close, saved }: DetailProps) {
         </View>
       )}
       {!!task.performer && !!task.opravljeno_ob && (
-        <Row title="Izvedba" sub={task.performer + ' · ' + eventTime(task.opravljeno_ob)} />
+        <Row
+          title="Izvedba"
+          sub={task.performer + badge(task.opravil_id) + ' · ' + eventTime(task.opravljeno_ob)}
+        />
       )}
       {profile.role === 'konjar' && (busy || alert) ? (
         <Dialog
@@ -524,6 +537,7 @@ function Progress({ tasks }: { tasks: Task[] }) {
 }
 
 function DailyTasks() {
+  const { badge } = usePresence();
   const { role } = useProfile();
   const manager = role === 'vodja';
   const [day, choose] = useState(() => localDate());
@@ -612,7 +626,8 @@ function DailyTasks() {
                     )}
                     {!!task.performer && !!task.opravljeno_ob && (
                       <Text style={ui.note}>
-                        {task.performer} · {eventTime(task.opravljeno_ob)}
+                        {task.performer}
+                        {badge(task.opravil_id)} · {eventTime(task.opravljeno_ob)}
                       </Text>
                     )}
                   </View>
