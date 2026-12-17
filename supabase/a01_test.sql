@@ -3,7 +3,7 @@
 begin;
 do $$
 declare
- d date := (now() at time zone 'Europe/Ljubljana')::date;
+ d date := (now() at time zone 'Europe/Ljubljana')::date + 1;
  u uuid; tr uuid; o bigint; p bigint; t bigint; j jsonb; v bigint; pokus record; drug bigint; drug_dan bigint; eks bigint;
 begin
  select id into strict u from public.uporabniki where vloga='clan' order by id limit 1;
@@ -88,7 +88,7 @@ end $$;
 
 -- Preverimo dejanski SELECT z RLS pod vsako prijavljeno vlogo.
 do $$
-declare profil record; n int:=0; d date:=(now() at time zone 'Europe/Ljubljana')::date;
+declare profil record; n int:=0; d date:=(now() at time zone 'Europe/Ljubljana')::date + 1;
 begin
  for profil in select distinct on (vloga) id,vloga from public.uporabniki order by vloga,id loop
   n:=n+1;
@@ -122,11 +122,12 @@ begin
  select id into strict u from public.uporabniki where vloga='clan' order by id limit 1;
  select id into strict tr from public.uporabniki where vloga='trener_instruktor' order by id limit 1;
  select verzija into v from public.tloris_signal;
- insert into public.objekti(ime,vrsta,kapaciteta) values('A01 test','izpust',1) returning id into o;
+ insert into public.objekti(ime,vrsta,kapaciteta,casovni,oznaka,pozicija_x,pozicija_y,geometrija)
+ values('A01 test','izpust',1,true,'a01-test',1,1,'{"r":1}') returning id into o;
  insert into public.dnevni_nacrti(uporabnik_id,datum,predvideni_prihod,predvideni_odhod)
  values(u,d,'05:00','12:00') returning id into p;
  insert into public.organizirani_termini(objekt_id,datum,trener_id,vrsta,zacetek,konec,stevilo_konj)
- values(o,d,tr,'trening','11:00','11:30',3) returning id into t;
+ values((select id from public.objekti where oznaka='velika'),d,tr,'trening','11:00','11:30',3) returning id into t;
  insert into public.napovedi_uporabe(dnevni_nacrt_id,objekt_id,zacetek,konec)
  values(p,o,'10:00','10:05') returning id into n;
  update public.objekti set kapaciteta=2 where id=o;

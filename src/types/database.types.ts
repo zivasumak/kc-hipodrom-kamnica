@@ -595,6 +595,16 @@ export type Database = {
         }[]
       }
       preklici_opravilo: { Args: { p_opravilo_id: number }; Returns: undefined }
+      rezervacije_objektov: {
+        Args: { p_datum: string }
+        Returns: {
+          ime: string
+          konec: string
+          objekt_id: number
+          vrsta: string
+          zacetek: string
+        }[]
+      }
       shrani_obisk: {
         Args: { p_datum: string; p_obisk: Json }
         Returns: undefined
@@ -602,6 +612,13 @@ export type Database = {
       shrani_opombo_lastnika: {
         Args: { p_opomba: string; p_opravilo_id: number }
         Returns: undefined
+      }
+      trenerji_terminov: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          ime: string
+        }[]
       }
       uredi_opravilo: {
         Args: {
