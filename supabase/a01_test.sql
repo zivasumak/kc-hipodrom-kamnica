@@ -69,7 +69,7 @@ begin
  begin
    update public.napovedi_uporabe set stevilo_konj=8 where termin_id=t;
    raise exception 'Član lahko spremeni potrjeno napoved';
- exception when check_violation then null; end;
+ exception when insufficient_privilege then null; end;
  reset role;
  select intervali into strict j from public.pregled_zasedenosti_v2(d) where id=o;
  if jsonb_array_length(j)<>76 or
@@ -109,7 +109,7 @@ begin
   then raise exception 'Dostop %',profil.vloga; end if;
   reset role;
  end loop;
- if n<>4 or has_function_privilege('anon','public.pregled_zasedenosti_v2(date)','EXECUTE')
+ if n<>4 or has_function_privilege('anon','public.pregled_zasedenosti_v2(date,jsonb)','EXECUTE')
  then raise exception 'Preveri račune in pravice'; end if;
 end $$;
 -- Posodobitve in brisanje preverimo na vrsticah, ustvarjenih znotraj

@@ -3,9 +3,9 @@ import { AppState } from 'react-native';
 import { supabase } from './supabase';
 import { parsePlace, type Place } from '../logic/occupancy';
 
-type Snapshot = { day: string; places?: Place[]; error?: boolean };
+type Snapshot = { day: string; preview?: string; places?: Place[]; error?: boolean };
 
-export function useForecast(day: string) {
+export function useForecast(day: string, preview?: string) {
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [live, setLive] = useState(false);
   const [attempt, retry] = useState(0);
@@ -18,7 +18,7 @@ export function useForecast(day: string) {
     let stopped = false;
     let recovery: ReturnType<typeof setTimeout> | undefined;
     const channel = supabase
-      .channel('a01-' + Date.now() + '-' + connection)
+      .channel('a01-' + Math.random() + Date.now() + '-' + connection)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'tloris_signal' }, () =>
         invalidate.current(180),
       )
@@ -61,14 +61,17 @@ export function useForecast(day: string) {
       let failed = false;
       try {
         const { data, error } = await supabase
-          .rpc('pregled_zasedenosti_v2', { p_datum: day })
+          .rpc('pregled_zasedenosti_v2', {
+            p_datum: day,
+            p_osnutek: preview ? JSON.parse(preview) : undefined,
+          })
           .abortSignal(current.signal);
         if (stopped || current !== request) return;
         if (error || !data) throw Error('RPC');
-        setSnapshot({ day, places: data.map(parsePlace) });
+        setSnapshot({ day, preview, places: data.map(parsePlace) });
       } catch {
         if (stopped || current !== request) return;
-        setSnapshot({ day, error: true });
+        setSnapshot({ day, preview, error: true });
         failed = true;
       } finally {
         clearTimeout(timeout);
@@ -76,7 +79,7 @@ export function useForecast(day: string) {
       }
     }
     invalidate.current = schedule;
-    schedule(connected.current ? 0 : 800);
+    schedule(preview ? 250 : connected.current ? 0 : 800);
     const listener = AppState.addEventListener('change', (state) => {
       active = state === 'active';
       if (active) schedule(0);
@@ -88,8 +91,9 @@ export function useForecast(day: string) {
       request?.abort();
       listener.remove();
     };
-  }, [day, attempt]);
+  }, [day, attempt, preview]);
   return {
+    pending: snapshot?.preview !== preview,
     snapshot: snapshot?.day === day ? snapshot : undefined,
     live,
     refresh: () => {

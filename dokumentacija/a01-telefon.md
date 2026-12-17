@@ -4,7 +4,7 @@ Zaženi `npm start` in v Expo Go skeniraj aktualno QR-kodo. Če lokalno omrežje
 
 ## Vidni preizkus na testnem projektu
 
-Naslednji ukazi ustvarijo vidne zapise. Uporabi testni projekt z A01, enakimi objekti in testnim trenerjem ali posebej dogovorjen test v skupnem projektu. Telefon in SQL Editor morata uporabljati isti projekt. V skupnem projektu ne dodajaj navideznih terminov brez dogovora. Demonstracijski obrazci na Domov ne zapisujejo v bazo.
+Naslednji ukazi ustvarijo vidne zapise. Uporabi testni projekt z A01, enakimi objekti in testnim trenerjem ali posebej dogovorjen test v skupnem projektu. Telefon in SQL Editor morata uporabljati isti projekt. V skupnem projektu ne dodajaj navideznih terminov brez dogovora. Obrazec A02 zapisuje dejanske napovedi v Supabase.
 
 Preveri, da je jutri med 10.00 in 11.45 velika maneža prazna. Na telefonu pusti odprt dnevni pregled. V SQL Editorju najprej izvedi samo ta blok. Shrani vrnjene ID-je.
 

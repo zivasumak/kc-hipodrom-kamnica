@@ -116,6 +116,7 @@ export type Database = {
       }
       napovedi_uporabe: {
         Row: {
+          konj_id: number | null
           dnevni_nacrt_id: number
           id: number
           konec: string
@@ -126,6 +127,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          konj_id?: number | null
           dnevni_nacrt_id: number
           id?: never
           konec: string
@@ -135,6 +137,7 @@ export type Database = {
           zacetek: string
         }
         Update: {
+          konj_id?: number | null
           dnevni_nacrt_id?: number
           id?: never
           konec?: string
@@ -144,6 +147,13 @@ export type Database = {
           zacetek?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "napovedi_uporabe_konj_id_fkey"
+            columns: ["konj_id"]
+            isOneToOne: false
+            referencedRelation: "konji"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "napovedi_uporabe_dnevni_nacrt_id_fkey"
             columns: ["dnevni_nacrt_id"]
@@ -497,8 +507,9 @@ export type Database = {
           zacetek: string
         }[]
       }
+      shrani_obisk: { Args: { p_datum: string; p_obisk: Json }; Returns: undefined }
       pregled_zasedenosti_v2: {
-        Args: { p_datum: string }
+        Args: { p_datum: string; p_osnutek?: Json }
         Returns: {
           geometrija: Json
           id: number
