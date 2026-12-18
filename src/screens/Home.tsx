@@ -10,7 +10,7 @@ import { ui, color } from '../theme';
 import { Planner } from '../components/Planner';
 import { loadProgress, pendingRequestCount } from '../data/tasks';
 import { localDate, displayDate } from '../logic/tasks';
-import { Places } from './Management';
+import { Places } from './Places';
 
 function TodayProgress({ manager = false }) {
   const [progress, setProgress] = useState<Awaited<ReturnType<typeof loadProgress>> | null>();
