@@ -2,7 +2,7 @@ import { supabase } from './supabase';
 import { trainingFields, trainingError, type Draft, type Training } from '../logic/training';
 
 export async function loadSchedule(day: string, signal: AbortSignal) {
-  const [rows, places, trainers] = await Promise.all([
+  const [rows, places, riders, trainers] = await Promise.all([
     supabase
       .from('organizirani_termini')
       .select('*')
@@ -17,10 +17,18 @@ export async function loadSchedule(day: string, signal: AbortSignal) {
       .in('oznaka', ['mala', 'velika', 'lonza'])
       .order('ime')
       .abortSignal(signal),
+    supabase.rpc('sola_seznam', { d: day }).abortSignal(signal),
     supabase.rpc('trenerji_terminov').abortSignal(signal),
   ]);
-  if (!rows.data || !places.data || !trainers.data) throw Error('Urnik ni na voljo.');
-  return { day, rows: rows.data, places: places.data, trainers: trainers.data };
+  if (!riders.data || !rows.data || !places.data || !trainers.data)
+    throw Error('Urnik ni na voljo.');
+  return {
+    day,
+    riders: riders.data,
+    rows: rows.data,
+    places: places.data,
+    trainers: trainers.data,
+  };
 }
 export type Schedule = Awaited<ReturnType<typeof loadSchedule>>;
 
@@ -41,6 +49,8 @@ export async function writeTraining(draft: Draft, original?: Training, remove = 
       })
     : table.insert(fields);
   if (original) {
+    if (original.stevilo_udelezencev === null) query.is('stevilo_udelezencev', null);
+    else query.eq('stevilo_udelezencev', original.stevilo_udelezencev);
     if (original.stevilo_konj === null) query.is('stevilo_konj', null);
     else query.eq('stevilo_konj', original.stevilo_konj);
   }

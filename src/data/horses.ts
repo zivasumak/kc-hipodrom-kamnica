@@ -101,7 +101,7 @@ export async function savePhoto(horse: Horse, asset: ImagePickerAsset) {
   if (result.error) throw result.error;
 }
 
-export async function photoUrl(horse: Horse) {
+export async function photoUrl(horse: Pick<Horse, 'id' | 'fotografija'>) {
   if (horse.fotografija !== photoPath(horse.id)) throw new Error('Neveljavna pot fotografije.');
   const { data, error } = await photos.createSignedUrl(horse.fotografija, 300);
   if (error) throw error;

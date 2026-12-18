@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { Enrollments } from './Enrollments';
+import { useMapResource } from '../data/useMapResource';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { Action, Chips, Dialog, Title } from '../components/Controls';
 import { DayPicker, Times } from '../components/ScheduleFields';
@@ -184,6 +186,19 @@ function Editor({
         )}
         <Text style={ui.bold}>Objekt</Text>
         <Choices items={schedule.places} value={draft.place} select={(place) => patch({ place })} />
+        {draft.kind === 'jahalna_sola' && (
+          <>
+            <Text style={ui.note}>Največje število udeležencev</Text>
+            <TextInput
+              accessibilityLabel="Največje število udeležencev"
+              keyboardType="number-pad"
+              placeholder="Število mest"
+              value={draft.seats}
+              onChangeText={(seats) => patch({ seats })}
+              style={[ui.bold, { backgroundColor: color.paper, padding: 12, borderRadius: 12 }]}
+            />
+          </>
+        )}
         <Text style={ui.bold}>Odgovorni trener ali inštruktor</Text>
         {profile.role === 'vodja' ? (
           <Choices
@@ -272,6 +287,7 @@ function Entry({
   const capacity = schedule.places.find((item) => item.id === row.objekt_id)?.kapaciteta;
   const { badge } = usePresence();
   const coach = schedule.trainers.find((t) => t.id === row.trener_id);
+  const riders = schedule.riders.filter((r) => r.termin === row.id);
   const school = row.vrsta === 'jahalna_sola';
   const a = row.zacetek.slice(0, 5),
     b = row.konec.slice(0, 5);
@@ -304,43 +320,48 @@ function Entry({
           ? 'Rezerviran celoten objekt'
           : 'Skupna uporaba · število konj ' + row.stevilo_konj}
       </Text>
+      {school && (
+        <>
+          <Text style={ui.bold}>
+            {row.stevilo_udelezencev
+              ? 'Prijave · ' +
+                riders.length +
+                ' / ' +
+                row.stevilo_udelezencev +
+                '   ·   Prosta mesta · ' +
+                (row.stevilo_udelezencev - riders.length)
+              : 'Za objavo določi število mest'}
+          </Text>
+          {riders.map((r, i) => (
+            <View key={i}>
+              <Text style={ui.bold}>{r.clan || 'Član'}</Text>
+              <Text style={ui.note}>
+                1. {r.prva || 'Brez želje'} · 2. {r.druga || 'Brez želje'}
+              </Text>
+            </View>
+          ))}
+        </>
+      )}
       {!!label && <Text style={[ui.bold, { color: color.brown }]}>Zasedenost · {label}</Text>}
     </Pressable>
   );
 }
 
 export function School() {
+  const { role } = useProfile();
+  return role === 'clan' ? <Enrollments /> : <StaffSchedule />;
+}
+function StaffSchedule() {
   const profile = useProfile();
   const [day, setDay] = useState(() => clubTime(new Date()).day);
   const [edit, setEdit] = useState<Edit>();
-  const [result, setResult] = useState<{ day: string; data?: Schedule }>();
   const { snapshot, refresh } = useForecast(day);
-  const [revision, reload] = useState(0);
-  useEffect(() => {
-    let active = true;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15000);
-    loadSchedule(day, controller.signal)
-      .then(
-        (data) => {
-          if (active) setResult({ day, data });
-        },
-        () => {
-          if (active) setResult({ day });
-        },
-      )
-      .finally(() => clearTimeout(timer));
-    return () => {
-      active = false;
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [day, revision, snapshot]);
+  const load = useCallback((signal: AbortSignal) => loadSchedule(day, signal), [day]);
+  const { snapshot: result, refresh: reload } = useMapResource(load, 0);
   if (!canManage(profile, profile.id)) return null;
-  const schedule = result?.day === day ? result.data : undefined;
+  const schedule = result?.day === day ? result : undefined;
   function retry() {
-    setResult(undefined);
-    reload((n) => n + 1);
+    reload();
     refresh();
   }
   const available = schedule && schedule.trainers.length > 0 && schedule.places.length > 0;
@@ -352,7 +373,7 @@ export function School() {
       />
       <Dates day={day} set={setDay} />
       {!schedule ? (
-        result?.day === day ? (
+        result === null ? (
           <Action label="Urnik ni na voljo · Poskusi znova" run={retry} />
         ) : (
           <Text style={ui.note}>Nalagam urnik …</Text>
@@ -386,7 +407,12 @@ export function School() {
       {edit && (
         <Editor
           edit={
-            schedule ? { ...edit, schedule: { ...edit.schedule, places: schedule.places } } : edit
+            schedule
+              ? {
+                  ...edit,
+                  schedule: { ...edit.schedule, places: schedule.places, riders: schedule.riders },
+                }
+              : edit
           }
           close={() => setEdit(undefined)}
           done={(next) => {

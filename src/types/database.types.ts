@@ -360,6 +360,69 @@ export type Database = {
           },
         ]
       }
+      prijave_sole: {
+        Row: {
+          clan_id: string
+          druga: number | null
+          id: number
+          odjava: string | null
+          prijava: string
+          prva: number | null
+          prvotni_termin: number
+          termin_id: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          clan_id: string
+          druga?: number | null
+          id?: never
+          odjava?: string | null
+          prijava?: string
+          prva?: number | null
+          prvotni_termin: number
+          termin_id?: number | null
+        }
+        Update: {
+          clan_id?: string
+          druga?: number | null
+          id?: never
+          odjava?: string | null
+          prijava?: string
+          prva?: number | null
+          prvotni_termin?: number
+          termin_id?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prijave_sole_clan_id_fkey"
+            columns: ["clan_id"]
+            isOneToOne: false
+            referencedRelation: "uporabniki"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prijave_sole_druga_fkey"
+            columns: ["druga"]
+            isOneToOne: false
+            referencedRelation: "konji"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prijave_sole_prva_fkey"
+            columns: ["prva"]
+            isOneToOne: false
+            referencedRelation: "konji"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prijave_sole_termin_id_fkey"
+            columns: ["termin_id"]
+            isOneToOne: false
+            referencedRelation: "organizirani_termini"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       prisotnost_signal: {
         Row: {
           id: string
@@ -611,6 +674,49 @@ export type Database = {
       }
       shrani_opombo_lastnika: {
         Args: { p_opomba: string; p_opravilo_id: number }
+        Returns: undefined
+      }
+      sola_konji: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          fotografija: string | null
+          id: number
+          ime: string
+        }[]
+      }
+      sola_seznam: {
+        Args: { d: string }
+        Returns: {
+          clan: string
+          druga: string | null
+          prva: string | null
+          termin: number
+        }[]
+      }
+      sola_termini: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          druga: number | null
+          id: number
+          konec: string
+          mesta: number
+          moja: number | null
+          objekt: string
+          prijavljeni: number
+          prva: number | null
+          trener: string
+          zacetek: string
+        }[]
+      }
+      sola_vpis: {
+        Args: {
+          a: number | null
+          b: number | null
+          dejanje: string
+          potrdi: boolean
+          termin: number
+          vpis: number | null
+        }
         Returns: undefined
       }
       trenerji_terminov: {

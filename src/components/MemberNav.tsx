@@ -4,7 +4,7 @@ import { ui, color } from '../theme';
 import type { Role } from '../types/demo';
 
 export const tabs = {
-  clan: ['home', 'tasks', 'messages', 'profile'],
+  clan: ['home', 'school', 'tasks', 'messages', 'profile'],
   trener: ['home', 'school', 'tasks', 'messages', 'profile'],
   konjar: ['home', 'horses', 'todo', 'messages', 'profile'],
   vodja: ['home', 'employees', 'horses', 'messages', 'club'],
@@ -80,7 +80,7 @@ export function MemberNav({
               numberOfLines={1}
               style={[ui.bold, { color: ink, fontSize: 11 }]}
             >
-              {labels[tab]}
+              {role === 'clan' && tab === 'school' ? 'Šola' : labels[tab]}
             </Text>
           </Pressable>
         );
