@@ -24,8 +24,8 @@ begin
    elsif i=2 then
      insert into public.organizirani_termini(objekt_id,datum,trener_id,vrsta,zacetek,konec,stevilo_konj)
       values(o,d,auth.uid(),'trening','10:00','11:00',3);
-     insert into public.organizirani_termini(objekt_id,datum,trener_id,vrsta,zacetek,konec,ekskluzivno)
-      values(o,d,auth.uid(),'jahalna_sola','11:00','12:00',true);
+     insert into public.organizirani_termini(objekt_id,datum,trener_id,vrsta,zacetek,konec,ekskluzivno,stevilo_udelezencev)
+      values(o,d,auth.uid(),'jahalna_sola','11:00','12:00',true,4);
    end if;
    if i<4 then
      update public.objekti set ime='Ni dovoljeno',kapaciteta=2 where id=o;

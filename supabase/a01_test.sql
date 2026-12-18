@@ -20,10 +20,10 @@ begin
  (p,o,'10:29','10:31',3,null),(p,o,'10:30','10:31',2,null),
  (p,o,'10:59','11:00',2,null),(p,o,'11:00','11:10',2,t),(p,o,'11:02','11:06',1,null),
  (p,o,'23:59','24:00',1,null);
- insert into public.organizirani_termini(objekt_id,datum,trener_id,vrsta,zacetek,konec,ekskluzivno)
- values(o,d,tr,'trening','12:00','12:10',true),
- (o,d,tr,'jahalna_sola','12:15','13:00',true),
- (o,d+1,tr,'trening','05:00','05:10',true);
+ insert into public.organizirani_termini(objekt_id,datum,trener_id,vrsta,zacetek,konec,ekskluzivno,stevilo_udelezencev)
+ values(o,d,tr,'trening','12:00','12:10',true,4),
+ (o,d,tr,'jahalna_sola','12:15','13:00',true,4),
+ (o,d+1,tr,'trening','05:00','05:10',true,4);
  select id into strict drug from public.objekti where oznaka='mala';
  select id into strict eks from public.organizirani_termini where datum=d and zacetek='12:00' and objekt_id=o;
  insert into public.dnevni_nacrti(uporabnik_id,datum,predvideni_prihod,predvideni_odhod)

@@ -35,8 +35,8 @@ begin
  exception when sqlstate 'P0401' then null; end;
  if (clock_timestamp() at time zone 'Europe/Ljubljana')::time > '05:00' then
    begin
-     insert into public.organizirani_termini(objekt_id,datum,trener_id,vrsta,zacetek,konec,stevilo_konj)
-     values(o,d-1,a,'jahalna_sola','05:00','05:01',1);
+     insert into public.organizirani_termini(objekt_id,datum,trener_id,vrsta,zacetek,konec,stevilo_konj,stevilo_udelezencev)
+     values(o,d-1,a,'jahalna_sola','05:00','05:01',1,4);
      assert false;
    exception when sqlstate 'P0401' then null; end;
  end if;
@@ -57,8 +57,8 @@ begin
  assert not found;
  delete from public.organizirani_termini where id=t;
  assert not found;
- insert into public.organizirani_termini(objekt_id,datum,trener_id,vrsta,zacetek,konec,stevilo_konj)
- values(o,d,b,'jahalna_sola','10:01','10:02',4) returning id into s;
+ insert into public.organizirani_termini(objekt_id,datum,trener_id,vrsta,zacetek,konec,stevilo_konj,stevilo_udelezencev)
+ values(o,d,b,'jahalna_sola','10:01','10:02',4,4) returning id into s;
  assert (select intervali->20->>0='10' from public.pregled_zasedenosti_v2(d) where id=o);
  begin
    update public.organizirani_termini set ekskluzivno=true where id=s;
