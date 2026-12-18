@@ -385,7 +385,9 @@ export function School() {
       )}
       {edit && (
         <Editor
-          edit={edit}
+          edit={
+            schedule ? { ...edit, schedule: { ...edit.schedule, places: schedule.places } } : edit
+          }
           close={() => setEdit(undefined)}
           done={(next) => {
             setEdit(undefined);

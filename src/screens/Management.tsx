@@ -6,61 +6,11 @@ import { Action, Dialog, Form, Row, Title } from '../components/Controls';
 import { useDemo } from '../data/store';
 import { horseCount } from '../data/horses';
 import { School } from './School';
-import type { Facility } from '../types/club';
+import { Places } from './Places';
 import { TaskEditor } from './Tasks';
 
-export function Places() {
-  const { places, setPlaces } = useDemo();
-  const [edit, set] = useState<Facility>();
-  if (edit)
-    return (
-      <>
-        <Form
-          fields={[
-            ['name', 'Ime objekta', edit.name],
-            ['kind', 'Vrsta', edit.kind],
-            ['capacity', 'Kapaciteta', String(edit.capacity)],
-          ]}
-          save={(v) => {
-            if (!v.name || !v.kind || !Number.isInteger(+v.capacity) || +v.capacity < 1)
-              return 'Vnesi ime, vrsto in pozitivno celo kapaciteto.';
-            if (places.some((p) => p !== edit && p.name === v.name))
-              return 'Ime je že uporabljeno.';
-            const value = { id: edit.id, name: v.name, kind: v.kind, capacity: +v.capacity };
-            setPlaces(
-              places.includes(edit)
-                ? places.map((p) => (p === edit ? value : p))
-                : [...places, value],
-            );
-            set(undefined);
-          }}
-        />
-        <Action label="Nazaj" run={() => set(undefined)} />
-      </>
-    );
-  return (
-    <>
-      {places.map((p) => (
-        <Row
-          key={p.id}
-          title={p.name}
-          sub={p.kind + ' · Kapaciteta ' + p.capacity}
-          run={() => set(p)}
-          icon="map"
-        />
-      ))}
-      <Action
-        label="Dodaj objekt"
-        icon="plus"
-        run={() => set({ id: String(Date.now()), name: '', kind: 'Izpust', capacity: 4 })}
-      />
-      <Text style={ui.note}>Novi objekti so navedeni pod tlorisom. Položaji še niso potrjeni.</Text>
-    </>
-  );
-}
-
 export function Club() {
-  const { club, setClub, names, places } = useDemo();
+  const { club, setClub, names } = useDemo();
   const [count, setCount] = useState<number | null>(null);
   useEffect(() => {
     void horseCount().then(setCount);
@@ -93,7 +43,7 @@ export function Club() {
         <Row
           icon="map"
           title="Objekti"
-          sub={places.length + ' aktivnih'}
+          sub="Pregled po vrstah in urejanje kapacitet"
           run={() => set('Objekti')}
         />
         <Row icon="employees" title="Člani" sub="Demo pregled" run={() => set('Člani')} />

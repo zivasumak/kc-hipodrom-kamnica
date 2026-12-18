@@ -1,20 +1,15 @@
 import { createContext, useContext, useState } from 'react';
-import { facilities } from './demo';
 import { initialHorses, profiles, clubInfo } from './fixtures';
 import type { Role } from '../types/demo';
-import type { Facility } from '../types/club';
 
 export function useDemoState(role: Role) {
   const [horses, setHorses] = useState(initialHorses);
-  const [places, setPlaces] = useState<Facility[]>(facilities);
   const [club, setClub] = useState(clubInfo);
   return {
     role,
     names: profiles,
     horses,
     setHorses,
-    places,
-    setPlaces,
     club,
     setClub,
   };

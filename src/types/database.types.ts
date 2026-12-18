@@ -640,6 +640,7 @@ export type Database = {
         }
         Returns: number
       }
+      vrh_objekta: { Args: { p_objekt_id: number }; Returns: number }
       zakljuci_opravilo: { Args: { p_opravilo_id: number }; Returns: undefined }
     }
     Enums: {
