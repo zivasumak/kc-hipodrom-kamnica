@@ -14,6 +14,7 @@ export type Draft = {
   kind: keyof typeof kinds;
   exclusive: boolean;
   horses: string;
+  seats: string;
 };
 export function draftFor(day: string, trainer: string, place: number, row?: Training): Draft {
   return {
@@ -26,6 +27,7 @@ export function draftFor(day: string, trainer: string, place: number, row?: Trai
     place: row?.objekt_id ?? place,
     kind: row?.vrsta === 'jahalna_sola' ? 'jahalna_sola' : 'trening',
     exclusive: row?.ekskluzivno ?? false,
+    seats: String(row?.stevilo_udelezencev ?? ''),
     horses: String(row?.stevilo_konj ?? 1),
   };
 }
@@ -80,6 +82,8 @@ export function validateTraining(d: Draft, now = new Date()) {
   const problem = trainingTimeIssue(d, now);
   if (problem) return problem;
   if (!d.place || !d.trainer) return 'Izberi objekt in odgovornega trenerja.';
+  if (d.kind === 'jahalna_sola' && (!/^[1-9]\d*$/.test(d.seats) || Number(d.seats) > 2147483647))
+    return 'Vpiši pozitivno celo število mest.';
   if (!d.exclusive && (!/^[1-9]\d*$/.test(d.horses) || Number(d.horses) > 2147483647))
     return 'Vpiši pozitivno celo število konj.';
 }
@@ -92,10 +96,14 @@ export function trainingFields(d: Draft) {
     trener_id: d.trainer,
     vrsta: d.kind,
     ekskluzivno: d.exclusive,
+    stevilo_udelezencev: d.kind === 'jahalna_sola' ? Number(d.seats) : null,
     stevilo_konj: d.exclusive ? null : Number(d.horses),
   };
 }
 export function trainingError(code: string, message = '') {
+  if (code === 'P0701') return 'Določi število mest.';
+  if (code === 'P0702')
+    return 'Termin ima potrjene prijave. Ohrani jahalno šolo in vsaj toliko mest, kot je prijav.';
   if (code === 'P0401' || code === '22008' || (code === '23514' && message.includes('a04_ure')))
     return 'načrtovanje terminov v preteklosti ali v času zaprtja kluba ni mogoče';
   if (code === '23P01')
