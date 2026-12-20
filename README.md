@@ -48,6 +48,12 @@ EXPO_NO_DOTENV=1 EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321 EXPO_PUBLIC_SUPA
 
 Za brskalnik uporabi naslov `http://127.0.0.1:54321`. Za telefon v istem omrežju uporabi lokalni IP računalnika namesto `10.0.2.2`.
 
+### Potrditev e-pošte na telefonu
+
+1. Ko je [potrditvena stran](./docs/index.html) na veji `main`, v **Settings → Pages → Build and deployment** izberi **Deploy from a branch**, `main`, `/docs` in **Save**.
+2. Preveri, da se `https://zivasumak.github.io/kc-hipodrom-kamnica/` odpre brez prijave. V skupnem projektu Supabase v **Authentication → URL Configuration → Site URL** vpiši ta naslov s končno poševnico in shrani.
+3. V **Sign In / Providers** pusti **Confirm email** vklopljen. Povezava v predlogi **Confirm signup** naj uporablja `{{ .ConfirmationURL }}`. Preizkusi z novo registracijo. E-pošto potrdi Supabase, nato se ročno prijavi v aplikaciji.
+
 ### Zagon aplikacije
 
 Razvojni strežnik zaženemo z ukazom:
