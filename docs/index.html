@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="sl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Potrditev e-pošte · eKCKamnica</title>
+  <style>
+    body {
+      box-sizing: border-box;
+      max-width: 560px;
+      margin: auto;
+      padding: 38px 24px;
+      background: #f8f7f4;
+      color: #202020;
+      font: 15px/1.45 "DM Sans", system-ui, sans-serif;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 44px;
+      font: 700 16px Manrope, system-ui, sans-serif;
+      letter-spacing: -0.5px;
+    }
+    .mark {
+      width: 35px;
+      border: 1.5px solid;
+      border-radius: 50%;
+      text-align: center;
+      font-size: 19px;
+      line-height: 35px;
+      letter-spacing: -2px;
+    }
+    .mark span { font-size: 12px; }
+    small { display: block; color: #706d69; font: 8px/19px "DM Sans", system-ui, sans-serif; letter-spacing: 1.4px; }
+    strong { color: #896949; font-size: 10px; letter-spacing: 1.4px; }
+    h1 { margin: 5px 0 16px; font: 600 32px/1.2 Manrope, system-ui, sans-serif; letter-spacing: -1px; }
+    p {
+      margin: 0;
+      padding: 16px;
+      background: white;
+      border: 1px solid #e7e3dd;
+      border-radius: 20px;
+      box-shadow: 0 6px 20px #2c272109;
+    }
+    .error { color: #963830; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="mark" aria-hidden="true"><span>e</span>K</div>
+    <div>eKCKamnica<small>KONJENIŠKI CENTER</small></div>
+  </header>
+  <main>
+    <strong>NOV ČLAN</strong>
+    <h1>Potrditev e-pošte</h1>
+    <p>Za potrditev e-pošte odprite povezavo v sporočilu, ki ste ga prejeli ob registraciji.</p>
+  </main>
+  <script>
+    {
+      const query = new URLSearchParams(location.search);
+      const hash = new URLSearchParams(location.hash.slice(1));
+      history.replaceState(null, "", location.pathname);
+
+      const title = document.querySelector("h1");
+      const message = document.querySelector("p");
+      const error = ["error", "error_code", "error_description"].some(key => query.has(key) || hash.has(key));
+      const signup = hash.get("type") === "signup" &&
+        ["access_token", "refresh_token"].every(key => hash.get(key)?.trim());
+
+      if (error || (hash.get("type") === "signup" && !signup)) {
+        title.className = "error";
+        title.textContent = "Potrditev ni uspela";
+        message.textContent = "Povezava je morda neveljavna, je potekla ali pa je bila že uporabljena. Odprite povezavo v zadnjem potrditvenem sporočilu.";
+      } else if (signup) {
+        title.textContent = "E-pošta je uspešno potrjena!";
+        message.textContent = "Zdaj se lahko vrnete v aplikacijo eKCKamnica in se prijavite s svojim računom.";
+      }
+    }
+  </script>
+</body>
+</html>
