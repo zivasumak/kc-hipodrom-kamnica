@@ -80,7 +80,7 @@ export function MemberNav({
               numberOfLines={1}
               style={[ui.bold, { color: ink, fontSize: 11 }]}
             >
-              {role === 'clan' && tab === 'school' ? 'Šola' : labels[tab]}
+              {role === 'clan' && tab === 'school' ? 'Termini' : labels[tab]}
             </Text>
           </Pressable>
         );

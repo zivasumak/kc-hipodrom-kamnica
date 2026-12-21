@@ -11,7 +11,7 @@ import {
 } from '../src/logic/training.ts';
 import { summary, type Place } from '../src/logic/occupancy.ts';
 
-const draft = draftFor('2099-12-18', 'a', 5);
+const draft = { ...draftFor('2099-12-18', 'a', 5), seats: '4' };
 
 test('Trener upravlja le svoje termine, vodja vse', () => {
   const trainer = { id: 'a', role: 'trener' } as const;
@@ -35,19 +35,22 @@ test('Organizirani termin zahteva odgovornega trenerja, objekt in veljaven čas'
     assert.ok(validateTraining({ ...draft, ...fields }));
 });
 
-test('Neekskluzivni termin šteje konje in dovoljuje preseganje kapacitete', () => {
-  for (const horses of ['0', '-1', '1.5', '']) assert.ok(validateTraining({ ...draft, horses }));
-  const group = { ...draft, horses: '12' };
-  assert.equal(validateTraining(group), undefined);
-  assert.equal(trainingFields(group).stevilo_konj, 12);
-  const exclusive = { ...group, exclusive: true, horses: '' };
-  assert.equal(validateTraining(exclusive), undefined);
-  assert.equal(trainingFields(exclusive).stevilo_konj, null);
-});
+for (const kind of ['trening', 'jahalna_sola'] as const) {
+  test(kind + ' potrebuje omejitev prijav brez ocene števila konj', () => {
+    for (const exclusive of [false, true]) {
+      const term = { ...draft, kind, exclusive, seats: '12' };
+      assert.equal(validateTraining(term), undefined);
+      assert.ok(validateTraining({ ...term, seats: '' }));
+      assert.equal(trainingFields(term).stevilo_udelezencev, 12);
+      assert.equal('stevilo_konj' in trainingFields(term), false);
+      assert.equal(trainingFields(term).ekskluzivno, exclusive);
+    }
+  });
+}
 
 test('Urejanje ohrani odgovornega trenerja, vrsto in minutni interval', () => {
   const changed = { ...draft, kind: 'jahalna_sola' as const, start: '10:02', duration: '1' };
-  const row = { ...trainingFields(changed), id: 1, stevilo_udelezencev: null };
+  const row = { ...trainingFields(changed), id: 1, revizija: 'v1', stevilo_konj: 9 };
   assert.deepEqual(draftFor(row.datum, 'b', 3, row), changed);
   assert.match(trainingError('23P01'), /prekriva/);
 });

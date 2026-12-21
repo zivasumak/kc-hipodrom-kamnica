@@ -22,8 +22,8 @@ begin
        'uses',jsonb_build_array(jsonb_build_object('place',o,'a','10:00','b','10:30',
        'horses',array[(select id from public.konji where ime='A05')]))));
    elsif i=2 then
-     insert into public.organizirani_termini(objekt_id,datum,trener_id,vrsta,zacetek,konec,stevilo_konj)
-      values(o,d,auth.uid(),'trening','10:00','11:00',3);
+     insert into public.organizirani_termini(objekt_id,datum,trener_id,vrsta,zacetek,konec,stevilo_konj,stevilo_udelezencev)
+      values(o,d,auth.uid(),'trening','10:00','11:00',3,3);
      insert into public.organizirani_termini(objekt_id,datum,trener_id,vrsta,zacetek,konec,ekskluzivno,stevilo_udelezencev)
       values(o,d,auth.uid(),'jahalna_sola','11:00','12:00',true,4);
    end if;
@@ -54,7 +54,11 @@ begin
    assert false;
  exception when unique_violation then null; end;
  assert exists(select from pg_publication_tables where pubname='supabase_realtime' and tablename='tloris_signal');
- assert public.vrh_objekta(o)=4;
+ assert public.vrh_objekta(o)=1;
+ perform set_config('request.jwt.claim.sub','55000000-0000-0000-0000-000000000001',true);
+ perform public.sola_vpis((select id from public.razpisani_termini() where vrsta='trening' limit 1),'prijava',null,null,null,false,'klubski');
+ perform set_config('request.jwt.claim.sub','55000000-0000-0000-0000-000000000004',true);
+ assert public.vrh_objekta(o)=2;
  select verzija into v from public.tloris_signal;
  update public.objekti set ime='Nova maneža' where id=o;
  assert (select verzija>v from public.tloris_signal);
@@ -64,7 +68,7 @@ begin
  assert found;
  assert (select verzija>v from public.tloris_signal);
  assert (select ime='Nova maneža' and geometrija=g and kapaciteta=2
-    and intervali->20->>0='4' and intervali->24->2='["jahalna_sola"]'
+    and intervali->20->>0='2' and intervali->24->2='["jahalna_sola"]'
     from public.pregled_zasedenosti_v2(d) where id=o);
  perform set_config('request.jwt.claim.sub','55000000-0000-0000-0000-000000000001',true);
  assert (select count(*)=1 from public.napovedi_uporabe);

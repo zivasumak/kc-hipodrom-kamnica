@@ -11,30 +11,25 @@ Preveri, da je jutri med 10.00 in 11.45 velika maneža prazna. Na telefonu pusti
 ```sql
 with trener as (
   select id from public.uporabniki where vloga='trener_instruktor' order by id limit 1
-), primeri(ura,konji,vrsta) as (
+), primeri(ura,mesta,vrsta) as (
   values ('10:00'::time,2,'trening'), ('10:15',6,'trening'),
          ('10:30',8,'trening'), ('10:45',9,'trening'),
          ('11:00',null,'trening'), ('11:15',null,'jahalna_sola')
 )
 insert into public.organizirani_termini
-(objekt_id,datum,trener_id,vrsta,zacetek,konec,stevilo_konj,ekskluzivno)
+(objekt_id,datum,trener_id,vrsta,zacetek,konec,stevilo_udelezencev,ekskluzivno)
 select o.id,(now() at time zone 'Europe/Ljubljana')::date+1,t.id,p.vrsta,
-       p.ura,p.ura+interval '15 minutes',p.konji,p.konji is null
+       p.ura,p.ura+interval '15 minutes',coalesce(p.mesta,1),p.mesta is null
 from public.objekti o cross join trener t cross join primeri p
 where o.oznaka='velika'
 returning id,zacetek,vrsta;
 ```
 
-Brez ročne osvežitve pričakuj 2/8, 6/8, 8/8, 9/8 z opozorilom, rezervacijo za trening in rezervacijo za jahalno šolo. Ob 11.30 mora ostati 0/8. Za preverjanje ponovne povezave izklopi Wi-Fi in mobilne podatke, nato med odklopom izvedi spodnji UPDATE. Po ponovnem priklopu pričakuj 4/8 ob 10.00.
+Pred prijavami preveri 0/8 za prve štiri termine in oznaki rezervacij za trening in jahalno šolo. Ob 11.30 mora ostati 0/8.
 
-Zamenjaj 0 s pravkar vrnjenim ID-jem za 10.00.
+Na drugi napravi se s testnimi člani prijavljaj prek **Termini → Razpisani termini**. Če so vsa mesta zasedena, pričakuj 2/8, 6/8, 8/8 in 9/8 z opozorilom. Spreminjanje želja in dodelitev ne spremeni teh vrednosti. Za preverjanje ponovne povezave na prvi napravi izklopi Wi-Fi in mobilne podatke, na drugi pa odjavi enega člana s polnega termina ob 10.00. Po ponovnem priklopu pričakuj 1/8.
 
-```sql
-update public.organizirani_termini set stevilo_konj=4
-where id=0 and zacetek='10:00' and stevilo_konj=2 returning id;
-```
-
-Za čiščenje zamenjaj 0 s seznamom šestih vrnjenih ID-jev, ločenih z vejico. Preveri vrnjenih šest vrstic in samodejno vrnitev na 0/8.
+Najprej odjavi vse testne člane. Za čiščenje zamenjaj 0 s seznamom šestih vrnjenih ID-jev, ločenih z vejico. Preveri vrnjenih šest vrstic in samodejno vrnitev na 0/8.
 
 ```sql
 delete from public.organizirani_termini

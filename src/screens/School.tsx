@@ -1,3 +1,4 @@
+import { Moves, MoveProvider } from '../components/Moves';
 import { RiderCard } from '../components/Assignment';
 import { Enrollments } from './Enrollments';
 import { useMapResource } from '../data/useMapResource';
@@ -149,12 +150,47 @@ function Editor({
           value={kinds[draft.kind]}
           select={(s) => patch({ kind: s === kinds.trening ? 'trening' : 'jahalna_sola' })}
         />
-        <Dates minimum={today} day={draft.day} set={(day) => patch({ day })} />
-        <Times
-          labels={['Začetek']}
-          values={[draft.start]}
-          change={(_, start) => patch({ start })}
-        />
+        {draft.kind === 'trening' && (
+          <>
+            <View style={[ui.row, { justifyContent: 'space-between' }]}>
+              <Text style={ui.bold}>Individualni trening</Text>
+              <Switch
+                accessibilityLabel="Individualni trening"
+                value={draft.individual}
+                onValueChange={(individual) => patch({ individual, member: '' })}
+                trackColor={{ true: color.olive }}
+              />
+            </View>
+            {draft.individual && (
+              <>
+                <Text style={ui.note}>Član</Text>
+                {!schedule.pairs ? (
+                  <Text style={ui.note}>Seznam članov ni na voljo.</Text>
+                ) : (
+                  <Choices
+                    items={schedule.pairs
+                      .filter((p) => p.konj === null)
+                      .map((p) => ({ id: p.clan, ime: p.ime }))}
+                    value={draft.member}
+                    select={(member) => patch({ member })}
+                  />
+                )}
+              </>
+            )}
+          </>
+        )}
+        {row?.clan_id ? (
+          <Text style={ui.note}>Za spremembo začetka uporabi »Prestavitev« v urniku.</Text>
+        ) : (
+          <>
+            <Dates minimum={today} day={draft.day} set={(day) => patch({ day })} />
+            <Times
+              labels={['Začetek']}
+              values={[draft.start]}
+              change={(_, start) => patch({ start })}
+            />
+          </>
+        )}
         <Text style={ui.bold}>Trajanje</Text>
         <Chips
           disabled={(value) => value !== 'Drugo' && !trainingEnd(draft.start, value.split(' ')[0])}
@@ -187,7 +223,7 @@ function Editor({
         )}
         <Text style={ui.bold}>Objekt</Text>
         <Choices items={schedule.places} value={draft.place} select={(place) => patch({ place })} />
-        {draft.kind === 'jahalna_sola' && (
+        {(draft.kind === 'jahalna_sola' || !draft.individual) && (
           <>
             <Text style={ui.note}>Največje število udeležencev</Text>
             <TextInput
@@ -234,24 +270,6 @@ function Editor({
             V času termina bo celoten objekt rezerviran za vaš trening oziroma jahalno šolo.
           </Text>
         </View>
-        {!draft.exclusive && (
-          <>
-            <Text style={ui.note}>Predvideno število konj · kapaciteta {place?.kapaciteta}</Text>
-            <TextInput
-              accessibilityLabel="Predvideno število konj"
-              keyboardType="number-pad"
-              selectTextOnFocus
-              value={draft.horses}
-              onChangeText={(horses) => patch({ horses })}
-              style={[ui.bold, { backgroundColor: color.paper, padding: 12, borderRadius: 12 }]}
-            />
-            {place && Number(draft.horses) > place.kapaciteta && (
-              <Text style={[ui.bold, { color: color.brown }]}>
-                Presežena kapaciteta objekta. Termin lahko vseeno shraniš.
-              </Text>
-            )}
-          </>
-        )}
         {!!(error || issue) && (error || issue) !== timeIssue && (
           <Text style={[ui.bold, { color: '#953723' }]}>{error || issue}</Text>
         )}
@@ -291,13 +309,14 @@ function Entry({
   const { badge } = usePresence();
   const coach = schedule.trainers.find((t) => t.id === row.trener_id);
   const riders = schedule.riders.filter((r) => r.termin === row.id);
+  const count = row.clan_id ? 1 : riders.length;
   const school = row.vrsta === 'jahalna_sola';
   const a = row.zacetek.slice(0, 5),
     b = row.konec.slice(0, 5);
   const label =
     p && !row.ekskluzivno
       ? forecastLabel(p, { a, b })
-      : capacity && !row.ekskluzivno && (row.stevilo_konj ?? 0) > capacity
+      : capacity && !row.ekskluzivno && count > capacity
         ? 'Presežena kapaciteta objekta'
         : '';
   return (
@@ -325,9 +344,9 @@ function Entry({
           {badge(row.trener_id)} ·{' '}
           {row.ekskluzivno
             ? 'Rezerviran celoten objekt'
-            : 'Skupna uporaba · število konj ' + row.stevilo_konj}
+            : 'Skupna uporaba · število konj ' + count}
         </Text>
-        {school && (
+        {!row.clan_id && (
           <>
             <Text style={ui.bold}>
               {row.stevilo_udelezencev
@@ -337,12 +356,13 @@ function Entry({
                   row.stevilo_udelezencev +
                   '   ·   Prosta mesta · ' +
                   (row.stevilo_udelezencev - riders.length)
-                : 'Za objavo določi število mest'}
+                : 'Za prijave določi število mest'}
             </Text>
           </>
         )}
         {!!label && <Text style={[ui.bold, { color: color.brown }]}>Zasedenost · {label}</Text>}
       </Pressable>
+      {!!row.clan_id && <Moves training={row.id} />}
       {riders.map((r) => (
         <RiderCard key={r.vpis} row={r} reload={reload} />
       ))}
@@ -352,7 +372,17 @@ function Entry({
 
 export function School() {
   const { role } = useProfile();
-  return role === 'clan' ? <Enrollments /> : <StaffSchedule />;
+  return (
+    <MoveProvider>
+      {role === 'clan' ? (
+        <>
+          <Enrollments />
+        </>
+      ) : (
+        <StaffSchedule />
+      )}
+    </MoveProvider>
+  );
 }
 function StaffSchedule() {
   const profile = useProfile();

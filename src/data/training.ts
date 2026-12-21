@@ -2,7 +2,7 @@ import { supabase } from './supabase';
 import { trainingFields, trainingError, type Draft, type Training } from '../logic/training';
 
 export async function loadSchedule(day: string, signal: AbortSignal) {
-  const [rows, places, riders, trainers] = await Promise.all([
+  const [rows, places, riders, trainers, pairs] = await Promise.all([
     supabase
       .from('organizirani_termini')
       .select('*')
@@ -19,6 +19,7 @@ export async function loadSchedule(day: string, signal: AbortSignal) {
       .abortSignal(signal),
     supabase.rpc('sola_seznam', { d: day }).abortSignal(signal),
     supabase.rpc('trenerji_terminov').abortSignal(signal),
+    supabase.rpc('a09_izbira').abortSignal(signal),
   ]);
   if (!riders.data || !rows.data || !places.data || !trainers.data)
     throw Error('Urnik ni na voljo.');
@@ -28,17 +29,23 @@ export async function loadSchedule(day: string, signal: AbortSignal) {
     rows: rows.data,
     places: places.data,
     trainers: trainers.data,
+    pairs: pairs.data,
   };
 }
 export type Schedule = Awaited<ReturnType<typeof loadSchedule>>;
 
 export async function writeTraining(draft: Draft, original?: Training, remove = false) {
   const table = supabase.from('organizirani_termini');
-  const fields = trainingFields(draft);
+  const { clan_id, konj_id, ...base } = trainingFields(draft);
+  const fields =
+    original?.clan_id || clan_id
+      ? { ...base, clan_id, konj_id: original?.clan_id === clan_id ? original.konj_id : konj_id }
+      : base;
   // Prvotne vrednosti preprečijo prepis spremembe druge naprave.
   const query = original
     ? (remove ? table.delete() : table.update(fields)).match({
         id: original.id,
+        ...(original.revizija && { revizija: original.revizija }),
         datum: original.datum,
         zacetek: original.zacetek,
         konec: original.konec,
