@@ -44,25 +44,40 @@ assert(Number.isInteger(port) && port > 1024 && port !== 5432);
       ),
     );
     const q = 'select public.sola_vpis(' + id + ",'prijava',null,null,null,false)";
-    await cs[0].query('begin');
-    await cs[0].query(q);
-    const rival = cs[1].query(q).then(
-      () => 'unexpected',
-      (e) => e.code,
-    );
-    let waiting = false;
-    for (let attempt = 0; attempt < 50 && !waiting; attempt++) {
-      await new Promise((r) => setTimeout(r, 20));
-      waiting = (
-        await cs[0].query('select pg_backend_pid()=any(pg_blocking_pids($1)) as waiting', [
-          cs[1].processID,
-        ])
-      ).rows[0].waiting;
+    async function compete(first, second, code) {
+      await cs[0].query('begin');
+      await cs[0].query(first);
+      const rival = cs[1].query(second).then(
+        () => 'unexpected',
+        (e) => e.code,
+      );
+      let waiting = false;
+      for (let attempt = 0; attempt < 50 && !waiting; attempt++) {
+        await new Promise((r) => setTimeout(r, 20));
+        waiting = (
+          await cs[0].query('select pg_backend_pid()=any(pg_blocking_pids($1)) as waiting', [
+            cs[1].processID,
+          ])
+        ).rows[0].waiting;
+      }
+      assert(waiting, 'Druga povezava mora počakati na zaklep termina');
+      await cs[0].query('commit');
+      console.log('race', await rival);
+      assert.equal(await rival, code);
     }
-    assert(waiting, 'Druga povezava mora počakati na zaklep termina');
-    await cs[0].query('commit');
-    console.log('race', await rival);
-    assert.equal(await rival, 'P0707');
+    await compete(q, q, 'P0707');
+    await db.exec('reset role; reset request.jwt.claim.sub');
+    await db.exec(fs.readFileSync('supabase/a08_test.sql', 'utf8'));
+    for (const [i, c] of cs.entries()) {
+      await c.query(
+        "set role authenticated;set request.jwt.claim.sub='77000000-0000-0000-0000-00000000000" +
+          (i + 1) +
+          "'",
+      );
+    }
+    const assign =
+      "select public.sola_dodeli((select vpis from public.sola_seznam(current_date+3) limit 1),(select id from public.sola_konji() where ime='A07'),null)";
+    await compete(assign, assign, '23P01');
   } finally {
     await Promise.all(cs.map((c) => c.end()));
   }

@@ -1,3 +1,4 @@
+import { RiderCard } from '../components/Assignment';
 import { Enrollments } from './Enrollments';
 import { useMapResource } from '../data/useMapResource';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -273,11 +274,13 @@ function Editor({
 }
 
 function Entry({
+  reload,
   row,
   schedule,
   places,
   open,
 }: {
+  reload: () => void;
   row: Training;
   schedule: Schedule;
   places?: Place[];
@@ -298,52 +301,52 @@ function Entry({
         ? 'Presežena kapaciteta objekta'
         : '';
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={open}
-      style={({ pressed }) => [
-        ui.card,
-        { borderLeftWidth: 4, borderLeftColor: school ? color.brown : color.olive },
-        pressed && ui.pressed,
-      ]}
-    >
-      <Text style={[ui.eyebrow, { color: school ? color.brown : color.olive }]}>
-        {school ? kinds.jahalna_sola : kinds.trening} · {a}–{b}
-      </Text>
-      <Text style={ui.bold}>
-        {schedule.places.find((p) => p.id === row.objekt_id)?.ime || 'Objekt'}
-      </Text>
-      <Text style={ui.note}>
-        {coach?.ime || 'Trener'}
-        {badge(row.trener_id)} ·{' '}
-        {row.ekskluzivno
-          ? 'Rezerviran celoten objekt'
-          : 'Skupna uporaba · število konj ' + row.stevilo_konj}
-      </Text>
-      {school && (
-        <>
-          <Text style={ui.bold}>
-            {row.stevilo_udelezencev
-              ? 'Prijave · ' +
-                riders.length +
-                ' / ' +
-                row.stevilo_udelezencev +
-                '   ·   Prosta mesta · ' +
-                (row.stevilo_udelezencev - riders.length)
-              : 'Za objavo določi število mest'}
-          </Text>
-          {riders.map((r, i) => (
-            <View key={i}>
-              <Text style={ui.bold}>{r.clan || 'Član'}</Text>
-              <Text style={ui.note}>
-                1. {r.prva || 'Brez želje'} · 2. {r.druga || 'Brez želje'}
-              </Text>
-            </View>
-          ))}
-        </>
-      )}
-      {!!label && <Text style={[ui.bold, { color: color.brown }]}>Zasedenost · {label}</Text>}
-    </Pressable>
+    <View style={ui.card}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={open}
+        style={({ pressed }) => [
+          {
+            paddingLeft: 10,
+            borderLeftWidth: 4,
+            borderLeftColor: school ? color.brown : color.olive,
+          },
+          pressed && ui.pressed,
+        ]}
+      >
+        <Text style={[ui.eyebrow, { color: school ? color.brown : color.olive }]}>
+          {school ? kinds.jahalna_sola : kinds.trening} · {a}–{b}
+        </Text>
+        <Text style={ui.bold}>
+          {schedule.places.find((p) => p.id === row.objekt_id)?.ime || 'Objekt'}
+        </Text>
+        <Text style={ui.note}>
+          {coach?.ime || 'Trener'}
+          {badge(row.trener_id)} ·{' '}
+          {row.ekskluzivno
+            ? 'Rezerviran celoten objekt'
+            : 'Skupna uporaba · število konj ' + row.stevilo_konj}
+        </Text>
+        {school && (
+          <>
+            <Text style={ui.bold}>
+              {row.stevilo_udelezencev
+                ? 'Prijave · ' +
+                  riders.length +
+                  ' / ' +
+                  row.stevilo_udelezencev +
+                  '   ·   Prosta mesta · ' +
+                  (row.stevilo_udelezencev - riders.length)
+                : 'Za objavo določi število mest'}
+            </Text>
+          </>
+        )}
+        {!!label && <Text style={[ui.bold, { color: color.brown }]}>Zasedenost · {label}</Text>}
+      </Pressable>
+      {riders.map((r) => (
+        <RiderCard key={r.vpis} row={r} reload={reload} />
+      ))}
+    </View>
   );
 }
 
@@ -395,6 +398,7 @@ function StaffSchedule() {
           )}
           {schedule.rows.map((row) => (
             <Entry
+              reload={reload}
               key={row.id}
               row={row}
               schedule={schedule}

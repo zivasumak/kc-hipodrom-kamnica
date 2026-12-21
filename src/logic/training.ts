@@ -106,6 +106,8 @@ export function trainingError(code: string, message = '') {
     return 'Termin ima potrjene prijave. Ohrani jahalno šolo in vsaj toliko mest, kot je prijav.';
   if (code === 'P0401' || code === '22008' || (code === '23514' && message.includes('a04_ure')))
     return 'načrtovanje terminov v preteklosti ali v času zaprtja kluba ni mogoče';
+  if (code === '23P01' && message.includes('a08_konj'))
+    return 'Dodeljeni konj je takrat že zaseden. Spremeni čas ali dodelitev.';
   if (code === '23P01')
     return 'Termin se prekriva z ekskluzivno uporabo istega objekta. Spremeni čas ali objekt.';
   if (code === '42501') return 'Za ta termin nimaš pravic.';

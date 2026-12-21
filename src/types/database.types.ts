@@ -363,8 +363,10 @@ export type Database = {
       prijave_sole: {
         Row: {
           clan_id: string
+          dodeljen: number | null
           druga: number | null
           id: number
+          obdobje: unknown
           odjava: string | null
           prijava: string
           prva: number | null
@@ -374,8 +376,10 @@ export type Database = {
         ComputedFields: never
         Insert: {
           clan_id: string
+          dodeljen?: number | null
           druga?: number | null
           id?: never
+          obdobje?: unknown
           odjava?: string | null
           prijava?: string
           prva?: number | null
@@ -384,8 +388,10 @@ export type Database = {
         }
         Update: {
           clan_id?: string
+          dodeljen?: number | null
           druga?: number | null
           id?: never
+          obdobje?: unknown
           odjava?: string | null
           prijava?: string
           prva?: number | null
@@ -398,6 +404,13 @@ export type Database = {
             columns: ["clan_id"]
             isOneToOne: false
             referencedRelation: "uporabniki"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prijave_sole_dodeljen_fkey"
+            columns: ["dodeljen"]
+            isOneToOne: false
+            referencedRelation: "konji"
             referencedColumns: ["id"]
           },
           {
@@ -676,6 +689,10 @@ export type Database = {
         Args: { p_opomba: string; p_opravilo_id: number }
         Returns: undefined
       }
+      sola_dodeli: {
+        Args: { konj: number | null; prejsnji: number | null; vpis: number }
+        Returns: undefined
+      }
       sola_konji: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -688,17 +705,28 @@ export type Database = {
         Args: { d: string }
         Returns: {
           clan: string
+          dodeljen: number | null
           druga: string | null
+          druga_id: number | null
+          fotografija: string | null
+          konj: string | null
           prva: string | null
+          prva_id: number | null
           termin: number
+          vpis: number
+          zacetek: string
+          zasedeni: number[]
         }[]
       }
       sola_termini: {
         Args: Record<PropertyKey, never>
         Returns: {
+          dodeljen: number | null
           druga: number | null
+          fotografija: string | null
           id: number
           konec: string
+          konj: string | null
           mesta: number
           moja: number | null
           objekt: string
@@ -706,6 +734,8 @@ export type Database = {
           prva: number | null
           trener: string
           zacetek: string
+          zelja1: string | null
+          zelja2: string | null
         }[]
       }
       sola_vpis: {
