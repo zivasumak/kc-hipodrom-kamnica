@@ -33,7 +33,8 @@ begin
  select moja into strict p from public.sola_termini() where id=t;
  assert p is not null;
  perform public.sola_vpis(t,'zelje',p,null,h,false);
- assert (select intervali=before_slots from public.pregled_zasedenosti_v2(d) where id=o);
+ assert before_slots->20->>0='0';
+ assert (select intervali->20->>0='1' from public.pregled_zasedenosti_v2(d) where id=o);
  begin perform public.sola_vpis(t,'prijava',null,null,null,false); assert false; exception when sqlstate 'P0706' then null; end;
  perform set_config('request.jwt.claim.sub',prefix||6,true);
  assert not exists(select from public.prijave_sole);

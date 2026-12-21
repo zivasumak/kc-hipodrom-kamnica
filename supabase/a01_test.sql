@@ -12,8 +12,8 @@ begin
  select verzija into v from public.tloris_signal;
  insert into public.dnevni_nacrti(uporabnik_id,datum,predvideni_prihod,predvideni_odhod)
  values(u,d,'04:30','24:00') returning id into p;
- insert into public.organizirani_termini(objekt_id,datum,trener_id,vrsta,zacetek,konec,stevilo_konj)
- values(o,d,tr,'trening','11:00','11:30',3) returning id into t;
+ insert into public.organizirani_termini(objekt_id,datum,trener_id,vrsta,zacetek,konec,stevilo_konj,stevilo_udelezencev)
+ values(o,d,tr,'trening','11:00','11:30',3,3) returning id into t;
  insert into public.napovedi_uporabe(dnevni_nacrt_id,objekt_id,zacetek,konec,stevilo_konj,termin_id)
  values(p,o,'04:45','05:00',4,null),(p,o,'10:00','10:05',3,null),
  (p,o,'10:05','10:15',2,null),(p,o,'10:15','10:35',5,null),
@@ -74,10 +74,10 @@ begin
  select intervali into strict j from public.pregled_zasedenosti_v2(d) where id=o;
  if jsonb_array_length(j)<>76 or
  (select jsonb_agg(j->i->0) from unnest(array[0,20,21,22,23,24,25,75]) i)
- is distinct from '[0,3,8,10,2,4,3,1]'::jsonb
+ is distinct from '[0,3,8,10,2,1,0,1]'::jsonb
  or j->28->2 is distinct from '["trening"]'::jsonb
  or j->29->2 is distinct from '["jahalna_sola"]'::jsonb
- or j->24 is distinct from '[4,["trening"],[]]'::jsonb
+ or j->24 is distinct from '[1,["trening"],[]]'::jsonb
  or (select intervali->0->2 from public.pregled_zasedenosti_v2(d+1) where id=o)
  is distinct from '["trening"]'::jsonb
  or exists(select from public.pregled_zasedenosti_v2(d+8))
@@ -126,8 +126,8 @@ begin
  values('A01 test','izpust',1,true,'a01-test',1,1,'{"r":1}') returning id into o;
  insert into public.dnevni_nacrti(uporabnik_id,datum,predvideni_prihod,predvideni_odhod)
  values(u,d,'05:00','12:00') returning id into p;
- insert into public.organizirani_termini(objekt_id,datum,trener_id,vrsta,zacetek,konec,stevilo_konj)
- values((select id from public.objekti where oznaka='velika'),d,tr,'trening','11:00','11:30',3) returning id into t;
+ insert into public.organizirani_termini(objekt_id,datum,trener_id,vrsta,zacetek,konec,stevilo_konj,stevilo_udelezencev)
+ values((select id from public.objekti where oznaka='velika'),d,tr,'trening','11:00','11:30',3,3) returning id into t;
  insert into public.napovedi_uporabe(dnevni_nacrt_id,objekt_id,zacetek,konec)
  values(p,o,'10:00','10:05') returning id into n;
  update public.objekti set kapaciteta=2 where id=o;

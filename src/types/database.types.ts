@@ -307,11 +307,14 @@ export type Database = {
       }
       organizirani_termini: {
         Row: {
+          clan_id: string | null
           datum: string
           ekskluzivno: boolean
           id: number
           konec: string
+          konj_id: number | null
           objekt_id: number
+          revizija: string
           stevilo_konj: number | null
           stevilo_udelezencev: number | null
           trener_id: string
@@ -320,11 +323,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          clan_id?: string | null
           datum: string
           ekskluzivno?: boolean
           id?: never
           konec: string
+          konj_id?: number | null
           objekt_id: number
+          revizija?: string
           stevilo_konj?: number | null
           stevilo_udelezencev?: number | null
           trener_id: string
@@ -332,11 +338,14 @@ export type Database = {
           zacetek: string
         }
         Update: {
+          clan_id?: string | null
           datum?: string
           ekskluzivno?: boolean
           id?: never
           konec?: string
+          konj_id?: number | null
           objekt_id?: number
+          revizija?: string
           stevilo_konj?: number | null
           stevilo_udelezencev?: number | null
           trener_id?: string
@@ -344,6 +353,20 @@ export type Database = {
           zacetek?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "organizirani_termini_clan_id_fkey"
+            columns: ["clan_id"]
+            isOneToOne: false
+            referencedRelation: "uporabniki"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organizirani_termini_konj_id_fkey"
+            columns: ["konj_id"]
+            isOneToOne: false
+            referencedRelation: "konji"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "organizirani_termini_objekt_id_fkey"
             columns: ["objekt_id"]
@@ -360,12 +383,71 @@ export type Database = {
           },
         ]
       }
+      prestavitve: {
+        Row: {
+          avtor: string
+          clan: string
+          id: number
+          ime: string
+          izbira_clana: string | null
+          izbira_trenerja: string | null
+          izvirnik: NonNullable<Json>
+          konec: string
+          moznosti: string[]
+          opis: string
+          razlog: string | null
+          stanje: string
+          termin: number
+          trener: string
+          ustvarjeno: string
+          zacetek: string
+        }
+        ComputedFields: never
+        Insert: {
+          avtor: string
+          clan: string
+          id?: never
+          ime: string
+          izbira_clana?: string | null
+          izbira_trenerja?: string | null
+          izvirnik: NonNullable<Json>
+          konec: string
+          moznosti: string[]
+          opis: string
+          razlog?: string | null
+          stanje?: string
+          termin: number
+          trener: string
+          ustvarjeno?: string
+          zacetek: string
+        }
+        Update: {
+          avtor?: string
+          clan?: string
+          id?: never
+          ime?: string
+          izbira_clana?: string | null
+          izbira_trenerja?: string | null
+          izvirnik?: NonNullable<Json>
+          konec?: string
+          moznosti?: string[]
+          opis?: string
+          razlog?: string | null
+          stanje?: string
+          termin?: number
+          trener?: string
+          ustvarjeno?: string
+          zacetek?: string
+        }
+        Relationships: []
+      }
       prijave_sole: {
         Row: {
           clan_id: string
           dodeljen: number | null
           druga: number | null
           id: number
+          lastni: boolean
           obdobje: unknown
           odjava: string | null
           prijava: string
@@ -379,6 +461,7 @@ export type Database = {
           dodeljen?: number | null
           druga?: number | null
           id?: never
+          lastni?: boolean
           obdobje?: unknown
           odjava?: string | null
           prijava?: string
@@ -391,6 +474,7 @@ export type Database = {
           dodeljen?: number | null
           druga?: number | null
           id?: never
+          lastni?: boolean
           obdobje?: unknown
           odjava?: string | null
           prijava?: string
@@ -590,9 +674,69 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      pregled_prestavitev: {
+        Row: Omit<Database["public"]["Tables"]["prestavitve"]["Row"], "izvirnik">
+        Relationships: []
+      }
     }
     Functions: {
+      a09_izbira: {
+        Args: Record<PropertyKey, never>
+        Returns: (
+          | { clan: string; ime: string; konj: null; naziv: null }
+          | { clan: string | null; ime: null; konj: number; naziv: string }
+        )[]
+      }
+      a09_odgovor: {
+        Args: { dejanje: string; izbira?: string; zid: number }
+        Returns: undefined
+      }
+      a09_pravocasno: {
+        Args: { zacetek: string; zdaj: string }
+        Returns: boolean
+      }
+      a09_predlagaj: {
+        Args: {
+          preveri?: boolean
+          razlog: string
+          rev: string
+          termini: string[]
+          tid: number
+        }
+        Returns: undefined
+      }
+      a09_premakni: {
+        Args: {
+          a: string
+          t: Omit<
+            Database["public"]["Tables"]["organizirani_termini"]["Row"],
+            Database["public"]["Tables"]["organizirani_termini"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
+      a09_preveri: {
+        Args: {
+          a: string
+          t: Omit<
+            Database["public"]["Tables"]["organizirani_termini"]["Row"],
+            Database["public"]["Tables"]["organizirani_termini"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
+      a09_urnik: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          konec: string
+          lahko: boolean
+          objekt: number
+          opis: string
+          rev: string
+          termin: number
+          zacetek: string
+        }[]
+      }
       boks_dodeljen: { Args: { p_boks_id: number }; Returns: boolean }
       dodeli_boks: {
         Args: { p_boks_id?: number; p_konj_id: number }
@@ -704,6 +848,7 @@ export type Database = {
       sola_seznam: {
         Args: { d: string }
         Returns: {
+          lastni: boolean
           clan: string
           dodeljen: number | null
           druga: string | null
@@ -717,6 +862,14 @@ export type Database = {
           zacetek: string
           zasedeni: number[]
         }[]
+      }
+      razpisani_termini: {
+        Args: Record<PropertyKey, never>
+        Returns: (Omit<Database["public"]["Functions"]["sola_termini"]["Returns"][number], "mesta"> & {
+          mesta: number | null
+          vrsta: "trening" | "jahalna_sola"
+          lastni: boolean
+        })[]
       }
       sola_termini: {
         Args: Record<PropertyKey, never>
@@ -740,6 +893,8 @@ export type Database = {
       }
       sola_vpis: {
         Args: {
+          nacin?: string
+          lasten?: number
           a: number | null
           b: number | null
           dejanje: string
