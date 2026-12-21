@@ -1,3 +1,8 @@
+export type HorseMode = 'lastni' | 'klubski';
+export function choiceIssue(mode: HorseMode | undefined, own: number | null) {
+  if (!mode) return 'Izberi lastnega ali klubskega konja.';
+  if (mode === 'lastni' && !own) return 'Izberi enega od svojih konj.';
+}
 export type Choice = number | null;
 export type Operation = 'prijava' | 'zelje' | 'odjava';
 export const lateMessage =
@@ -18,6 +23,8 @@ export function enrollmentIssue(
   if (op !== 'odjava' && a !== null && a === b) return 'Izberi dva različna konja.';
 }
 export const errors: Record<string, string> = {
+  P0907: 'Izberi lastnega ali klubskega konja in preveri lastništvo.',
+  '23P01': 'Konj je že zaseden ali imaš takrat individualni trening.',
   P0703: 'Termin ni več na voljo.',
   P0704: lateMessage,
   P0705: 'Preveri izbiro klubskih konj.',
@@ -26,3 +33,17 @@ export const errors: Record<string, string> = {
   P0708: 'Prijava se je spremenila. Osveži seznam.',
   '42501': 'Prijave so na voljo članom.',
 };
+
+export const tabs = ['Razpisani termini', 'Moje prijave', 'Individualni treningi'] as const;
+export const filters = ['Vse', 'Treningi', 'Jahalna šola'] as const;
+export function matchesTerm(
+  row: { vrsta: 'trening' | 'jahalna_sola'; moja: number | null },
+  tab: (typeof tabs)[number],
+  filter: (typeof filters)[number],
+) {
+  return (
+    tab !== tabs[2] &&
+    (tab === tabs[0] || row.moja !== null) &&
+    (filter === filters[0] || row.vrsta === (filter === filters[1] ? 'trening' : 'jahalna_sola'))
+  );
+}

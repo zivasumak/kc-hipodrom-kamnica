@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { View, Text, Alert } from 'react-native';
 import { Action, Chips, Dialog, Form, Row, Tag, Title } from '../components/Controls';
 import { notices } from '../data/fixtures';
+import { Moves, MoveProvider } from '../components/Moves';
 import { decideRequest, loadRequests } from '../data/tasks';
 import { useProfile } from '../data/useAuth';
 import { canDecide, displayDate, eventTime, requestStatuses, taskTypes } from '../logic/tasks';
@@ -179,7 +180,14 @@ export function Messages() {
       {role !== 'konjar' && (
         <>
           <Chips values={['Vsa', 'Zahtevki', 'Obvestila']} value={filter} select={set} />
-          {filter !== 'Obvestila' && <Requests />}
+          {filter !== 'Obvestila' && (
+            <>
+              <MoveProvider>
+                <Moves inbox />
+              </MoveProvider>
+              <Requests />
+            </>
+          )}
         </>
       )}
       {filter !== 'Zahtevki' && (

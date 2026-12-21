@@ -74,12 +74,14 @@ export function Assignment({
   first,
   second,
 }: {
-  row: Pick<Rider, 'konj' | 'fotografija' | 'dodeljen'>;
+  row: Pick<Rider, 'konj' | 'fotografija' | 'dodeljen' | 'lastni'>;
   first: string | null;
   second: string | null;
 }) {
+  if (row.lastni) return <Text style={ui.bold}>Lastni konj · {row.konj}</Text>;
   return (
     <View style={{ gap: 6 }}>
+      <Text style={ui.bold}>Klubski konj</Text>
       <Text style={ui.note}>
         1. {first || 'Brez želje'} · 2. {second || 'Brez želje'}
       </Text>
@@ -176,7 +178,8 @@ export function RiderCard({ row, reload }: { row: Rider; reload: () => void }) {
       {busy ? (
         <ActivityIndicator />
       ) : (
-        !started && (
+        !started &&
+        !row.lastni && (
           <>
             {open && <Options row={row} save={save} />}
             <Action
