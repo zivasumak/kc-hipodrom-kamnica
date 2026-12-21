@@ -63,3 +63,30 @@ export async function writeTraining(draft: Draft, original?: Training, remove = 
     clearTimeout(timer);
   }
 }
+
+export type Rider = Schedule['riders'][number];
+
+export async function assignHorse(row: Rider, konj: number | null) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const { error } = await supabase
+      .rpc('sola_dodeli', {
+        vpis: row.vpis,
+        konj,
+        prejsnji: row.dodeljen,
+      })
+      .abortSignal(controller.signal);
+    if (!error) return;
+    const messages: Record<string, string> = {
+      '23P01': 'Konj je že zaseden. Izberi drugega.',
+      '42501': 'Preveri pravice in veljavnost prijave.',
+      P0703: 'Termin se je že začel.',
+      P0708: 'Prijava se je spremenila. Preveri dodelitev.',
+      P0801: 'Izberi klubskega konja.',
+    };
+    throw Error(messages[error.code] ?? 'Preveri povezavo in osveži seznam.');
+  } finally {
+    clearTimeout(timer);
+  }
+}

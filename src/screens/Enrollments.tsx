@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { Action, Chips, Title } from '../components/Controls';
 import { useMapResource } from '../data/useMapResource';
-import { photoUrl } from '../data/horses';
-import { lessons, schoolHorses, enroll, type Lesson, type Pony } from '../data/enrollment';
+import { Horse, Assignment } from '../components/Assignment';
+import { lessons, schoolHorses, enroll, type Lesson } from '../data/enrollment';
 import {
   enrollmentIssue,
   lateMessage,
@@ -21,44 +21,6 @@ const time = new Intl.DateTimeFormat('sl-SI', {
   hourCycle: 'h23',
 });
 
-function Horse({ horse, chosen, select }: { horse: Pony; chosen: boolean; select: () => void }) {
-  const [url, set] = useState<string>();
-  useEffect(() => {
-    let active = true;
-    if (horse.fotografija)
-      void photoUrl({ id: horse.id, fotografija: horse.fotografija }).then(
-        (u) => {
-          if (active) set(u);
-        },
-        () => {},
-      );
-    return () => {
-      active = false;
-    };
-  }, [horse.id, horse.fotografija]);
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: chosen }}
-      onPress={select}
-      style={[
-        ui.row,
-        {
-          padding: 9,
-          borderRadius: 16,
-          backgroundColor: chosen ? color.olive : color.paper,
-          gap: 6,
-        },
-      ]}
-    >
-      {url && <Image source={{ uri: url }} style={{ width: 36, height: 36, borderRadius: 18 }} />}
-      <Text style={[ui.bold, { color: chosen ? color.paper : color.ink }]}>
-        {chosen ? '✓ ' : ''}
-        {horse.ime}
-      </Text>
-    </Pressable>
-  );
-}
 function Wishes({
   a,
   b,
@@ -168,6 +130,7 @@ function Card({ row, done }: { row: Lesson; done: (s: string) => void }) {
         {row.moja ? '✓ Potrjena prijava' : 'Brez prijave'} ·{' '}
         {free ? 'Prosta mesta · ' + free + ' / ' + row.mesta : 'Zasedeno'}
       </Text>
+      {row.moja != null && <Assignment row={row} first={row.zelja1} second={row.zelja2} />}
       {busy ? (
         <ActivityIndicator />
       ) : mode ? (
