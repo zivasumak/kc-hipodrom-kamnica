@@ -47,7 +47,7 @@
     }
     .error { color: #963830; }
     form:not([hidden]) { display: grid; gap: 16px; }
-    label, form:not([hidden]) + p { font-size: 13px; font-weight: 700; }
+    form:not([hidden]) + p { font-size: 13px; font-weight: 700; }
     input, button {
       box-sizing: border-box;
       width: 100%;
@@ -56,7 +56,7 @@
       border-radius: 12px;
       font: 16px "DM Sans", system-ui, sans-serif;
     }
-    input { margin-top: 7px; background: white; border: 1px solid #e7e3dd; }
+    input { background: white; border: 1px solid #e7e3dd; }
     input:focus { outline: 2px solid #a48768; }
     button { background: #202020; color: white; font-weight: 700; border: none; cursor: pointer; }
     button:disabled { opacity: 0.72; cursor: wait; }
@@ -74,12 +74,8 @@
     <strong>POZABLJENO GESLO</strong>
     <h1>Nastavitev novega gesla</h1>
     <form id="reset" hidden novalidate>
-      <label>Novo geslo
-        <input id="password" type="password" placeholder="Najmanj 8 znakov" autocomplete="new-password" required>
-      </label>
-      <label>Ponovitev gesla
-        <input id="repeat" type="password" placeholder="Ponovite geslo" autocomplete="new-password" required>
-      </label>
+      <input id="password" type="password" aria-label="Novo geslo" placeholder="Novo geslo" autocomplete="new-password" required>
+      <input id="repeat" type="password" aria-label="Ponovitev gesla" placeholder="Ponovitev gesla" autocomplete="new-password" required>
     </form>
     <p role="status">Preverjanje povezave …</p>
     <button form="reset" disabled>Spremeni geslo</button>

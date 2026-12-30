@@ -9,24 +9,22 @@ import { color, ui } from '../theme';
 
 type FieldProps = {
   label: string;
-  hint: string;
   value: string;
   change: (value: string) => void;
   type?: 'email' | 'password';
   disabled: boolean;
 };
 
-function Field({ label, hint, value, change, type, disabled }: FieldProps) {
+function Field({ label, value, change, type, disabled }: FieldProps) {
   const [focus, setFocus] = useState(false);
   return (
-    <View style={{ flexGrow: 1, flexBasis: 110, gap: 7 }}>
-      <Text style={ui.bold}>{label}</Text>
+    <View style={{ flexGrow: 1, flexBasis: 110 }}>
       <TextInput
         accessibilityLabel={label}
         editable={!disabled}
         value={value}
         onChangeText={change}
-        placeholder={hint}
+        placeholder={label}
         placeholderTextColor={color.muted}
         autoComplete="off"
         importantForAutofill="no"
@@ -133,11 +131,10 @@ export function Auth({ register = false }) {
           <>
             {register && (
               <View style={[ui.row, { flexWrap: 'wrap' }]}>
-                <Field disabled={busy} label="Ime" hint="Nina" value={name} change={setName} />
+                <Field disabled={busy} label="Ime" value={name} change={setName} />
                 <Field
                   disabled={busy}
                   label="Priimek"
-                  hint="Kovač"
                   value={surname}
                   change={setSurname}
                 />
@@ -147,7 +144,6 @@ export function Auth({ register = false }) {
               <Field
                 disabled={busy}
                 label="E-poštni naslov"
-                hint="ime@example.com"
                 value={email}
                 change={setEmail}
                 type="email"
@@ -158,7 +154,6 @@ export function Auth({ register = false }) {
                 <Field
                   disabled={busy}
                   label="Geslo"
-                  hint={register ? 'Najmanj 8 znakov' : 'Vnesite geslo'}
                   value={password}
                   change={setPassword}
                   type="password"
@@ -170,7 +165,6 @@ export function Auth({ register = false }) {
                 <Field
                   disabled={busy}
                   label="Potrditev gesla"
-                  hint="Ponovite geslo"
                   value={repeat}
                   change={setRepeat}
                   type="password"
