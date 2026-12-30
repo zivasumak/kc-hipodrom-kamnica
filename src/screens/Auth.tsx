@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { Button, Logo } from '../components/Common';
 import { authenticate, requestPasswordReset, signOut } from '../data/auth';
 import { emailError } from '../logic/auth';
@@ -17,6 +18,8 @@ type FieldProps = {
 
 function Field({ label, value, change, type, disabled }: FieldProps) {
   const [focus, setFocus] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const isPassword = type === 'password';
   return (
     <View style={{ flexGrow: 1, flexBasis: 110 }}>
       <TextInput
@@ -30,12 +33,28 @@ function Field({ label, value, change, type, disabled }: FieldProps) {
         importantForAutofill="no"
         autoCorrect={false}
         autoCapitalize={type ? 'none' : 'words'}
-        secureTextEntry={type === 'password'}
+        secureTextEntry={isPassword && !visible}
         keyboardType={type === 'email' ? 'email-address' : 'default'}
         onFocus={() => setFocus(true)}
         onBlur={() => setFocus(false)}
-        style={[ui.body, styles.input, focus && { borderColor: color.brown }]}
+        style={[ui.body, styles.input, isPassword && { paddingRight: 48 }, focus && { borderColor: color.brown }]}
       />
+      {isPassword && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${visible ? 'Skrij' : 'Prikaži'} ${label.toLowerCase()}`}
+          disabled={disabled}
+          onPointerDown={(event) => event.preventDefault()}
+          onPress={() => setVisible((shown) => !shown)}
+          style={styles.eye}
+        >
+          <Svg width={21} height={21} viewBox="0 0 24 24" fill="none" stroke={color.muted} strokeWidth={1.7} strokeLinecap="round">
+            <Path d="M2 12Q12 -2 22 12Q12 26 2 12Z" />
+            <Circle cx="12" cy="12" r="3" />
+            {visible && <Path d="M3 3L21 21" />}
+          </Svg>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -250,5 +269,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     minHeight: 48,
   },
+  eye: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 48, alignItems: 'center', justifyContent: 'center' },
   link: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });

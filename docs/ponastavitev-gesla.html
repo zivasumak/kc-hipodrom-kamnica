@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-TDnIeT/nsePnQz9kL00QDCTReMgEcJuo37e6UWvHT3I='; connect-src https://tshyvdicatcnmzmspfbg.supabase.co/auth/v1/; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-OwUgsus/P9vEnF/C9f1cy3fC6DbACpbT0LqusiMSA/w='; connect-src https://tshyvdicatcnmzmspfbg.supabase.co/auth/v1/; base-uri 'none'; form-action 'none'">
   <title>Nastavitev novega gesla · eKCKamnica</title>
   <style>
     body {
@@ -48,7 +48,7 @@
     .error { color: #963830; }
     form:not([hidden]) { display: grid; gap: 16px; }
     form:not([hidden]) + p { font-size: 13px; font-weight: 700; }
-    input, button {
+    input, #submit {
       box-sizing: border-box;
       width: 100%;
       min-height: 48px;
@@ -56,12 +56,24 @@
       border-radius: 12px;
       font: 16px "DM Sans", system-ui, sans-serif;
     }
-    input { background: white; border: 1px solid #e7e3dd; }
+    form > div { position: relative; }
+    input { background: white; border: 1px solid #e7e3dd; padding-right: 48px; }
     input:focus { outline: 2px solid #a48768; }
-    button { background: #202020; color: white; font-weight: 700; border: none; cursor: pointer; }
+    button { border: none; cursor: pointer; }
+    form button {
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: 48px;
+      display: grid;
+      place-items: center;
+      background: transparent;
+      color: #706d69;
+    }
+    svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+    input[type="password"] + button line { display: none; }
+    #submit { margin-top: 16px; background: #202020; color: white; font-weight: 700; }
     button:disabled { opacity: 0.72; cursor: wait; }
     p:empty { display: none; }
-    button { margin-top: 16px; }
     form[hidden] ~ button { display: none; }
   </style>
 </head>
@@ -74,11 +86,29 @@
     <strong>POZABLJENO GESLO</strong>
     <h1>Nastavitev novega gesla</h1>
     <form id="reset" hidden novalidate>
-      <input id="password" type="password" aria-label="Novo geslo" placeholder="Novo geslo" autocomplete="new-password" required>
-      <input id="repeat" type="password" aria-label="Ponovitev gesla" placeholder="Ponovitev gesla" autocomplete="new-password" required>
+      <div>
+        <input id="password" type="password" aria-label="Novo geslo" placeholder="Novo geslo" autocomplete="new-password" required>
+        <button type="button" aria-controls="password">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path id="eye" d="M2 12Q12 -2 22 12Q12 26 2 12Z" />
+            <circle cx="12" cy="12" r="3" />
+            <line x1="3" y1="3" x2="21" y2="21" />
+          </svg>
+        </button>
+      </div>
+      <div>
+        <input id="repeat" type="password" aria-label="Ponovitev gesla" placeholder="Ponovitev gesla" autocomplete="new-password" required>
+        <button type="button" aria-controls="repeat">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <use href="#eye" />
+            <circle cx="12" cy="12" r="3" />
+            <line x1="3" y1="3" x2="21" y2="21" />
+          </svg>
+        </button>
+      </div>
     </form>
     <p role="status">Preverjanje povezave …</p>
-    <button form="reset" disabled>Spremeni geslo</button>
+    <button id="submit" form="reset" disabled>Spremeni geslo</button>
   </main>
   <script>
     function readToken() {
@@ -91,11 +121,23 @@
 
     let token = readToken();
     const form = document.querySelector("form");
-    const button = document.querySelector("button");
+    const button = document.querySelector("#submit");
     const password = document.querySelector("#password");
     const repeat = document.querySelector("#repeat");
     const message = document.querySelector("p");
     const invalid = "Povezava je neveljavna, je potekla ali pa je že bila uporabljena. V aplikaciji zahtevajte novo povezavo.";
+
+    for (const input of [password, repeat]) {
+      const toggle = input.nextElementSibling;
+      function setVisible(visible) {
+        input.type = visible ? "text" : "password";
+        toggle.setAttribute("aria-label", (visible ? "Skrij " : "Prikaži ") + input.placeholder.toLowerCase());
+      }
+      setVisible(false);
+      toggle.addEventListener("pointerdown", event => event.preventDefault());
+      toggle.addEventListener("click", () => setVisible(input.type === "password"));
+      form.addEventListener("reset", () => setVisible(false));
+    }
 
     function request(method, path, body) {
       return fetch("https://tshyvdicatcnmzmspfbg.supabase.co/auth/v1/" + path, {
