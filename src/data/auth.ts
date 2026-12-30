@@ -1,4 +1,5 @@
 import type { AuthError, User } from '@supabase/supabase-js';
+import { rateLimitMessage, recoveryError } from '../logic/auth';
 import type { Role } from '../types/demo';
 import { supabase } from './supabase';
 
@@ -56,7 +57,7 @@ function authMessage(error: AuthError) {
       return 'Račun s tem naslovom že obstaja. Poskusi se prijaviti.';
     case 'over_email_send_rate_limit':
     case 'over_request_rate_limit':
-      return 'Preveč poskusov. Počakaj nekaj minut in poskusi znova.';
+      return rateLimitMessage;
     default:
       return 'Zahteva ni uspela. Preveri povezavo in poskusi znova.';
   }
@@ -71,6 +72,13 @@ export async function authenticate(email: string, password: string, fullName?: s
   if (error) return { error: authMessage(error) };
   if (!data.session && fullName === undefined) return { error: 'Prijava ni uspela. Poskusi znova.' };
   return { confirmEmail: !data.session };
+}
+
+export async function requestPasswordReset(email: string) {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: 'https://zivasumak.github.io/kc-hipodrom-kamnica/ponastavitev-gesla.html',
+  });
+  return recoveryError(error);
 }
 
 export async function signOut() {

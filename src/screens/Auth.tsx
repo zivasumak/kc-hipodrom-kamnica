@@ -3,7 +3,8 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Logo } from '../components/Common';
-import { authenticate, signOut } from '../data/auth';
+import { authenticate, requestPasswordReset, signOut } from '../data/auth';
+import { emailError } from '../logic/auth';
 import { color, ui } from '../theme';
 
 type FieldProps = {
@@ -44,7 +45,8 @@ function Field({ label, hint, value, change, type, disabled }: FieldProps) {
 export function Auth({ register = false }) {
   const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
-  const [confirmEmail, setConfirmEmail] = useState(false);
+  const [forgot, setForgot] = useState(false);
+  const [checkEmail, setCheckEmail] = useState(false);
   const [name, setName] = useState('');
   const [surname, setSurname] = useState('');
   const [email, setEmail] = useState('');
@@ -52,13 +54,21 @@ export function Auth({ register = false }) {
   const [repeat, setRepeat] = useState('');
   const [error, setError] = useState('');
 
+  function toggleRecovery() {
+    setForgot(!forgot);
+    setPassword('');
+    setError('');
+    setCheckEmail(false);
+  }
+
+  const action = forgot ? 'Pošlji povezavo' : register ? 'Ustvari račun' : 'Prijava';
+
   async function submit() {
     if (submitting.current) return;
     if (register && (!name.trim() || !surname.trim())) return setError('Vnesi ime in priimek.');
-    if (!email.trim()) return setError('Vnesi e-poštni naslov.');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
-      return setError('Preveri e-poštni naslov.');
-    if (!password) return setError('Vnesi geslo.');
+    const invalidEmail = emailError(email);
+    if (invalidEmail) return setError(invalidEmail);
+    if (!forgot && !password) return setError('Vnesi geslo.');
     if (register && password.length < 8) return setError('Geslo naj ima vsaj 8 znakov.');
     if (register && !repeat) return setError('Ponovi geslo.');
     if (register && password !== repeat) return setError('Gesli se ne ujemata.');
@@ -66,13 +76,19 @@ export function Auth({ register = false }) {
     setBusy(true);
     setError('');
     try {
+      if (forgot) {
+        const message = await requestPasswordReset(email.trim());
+        if (message) setError(message);
+        else setCheckEmail(true);
+        return;
+      }
       const fullName = register ? name.trim() + ' ' + surname.trim() : undefined;
       const result = await authenticate(email.trim(), password, fullName);
       if (result.error) setError(result.error);
       if (result.confirmEmail) {
         setPassword('');
         setRepeat('');
-        setConfirmEmail(true);
+        setCheckEmail(true);
       }
     } catch {
       setError('Preveri internetno povezavo in poskusi znova.');
@@ -94,21 +110,24 @@ export function Auth({ register = false }) {
         <View>
           <Text style={ui.eyebrow}>{register ? 'Nov član' : 'Dobrodošli nazaj'}</Text>
           <Text style={[ui.title, { fontSize: 32 }]}>
-            {register ? 'Ustvarite račun' : 'Prijava'}
+            {register ? 'Ustvarite račun' : forgot ? 'Pozabljeno geslo' : 'Prijava'}
           </Text>
           <Text style={[ui.note, { marginTop: 8 }]}>
-            {register
-              ? 'Pridružite se digitalnemu domu našega kluba.'
-              : 'Vstopite v svet Konjeniškega centra Kamnica.'}
+            {forgot
+              ? 'Vnesite e-poštni naslov, ki ste ga uporabili ob registraciji.'
+              : register
+                ? 'Pridružite se digitalnemu domu našega kluba.'
+                : 'Vstopite v svet Konjeniškega centra Kamnica.'}
           </Text>
         </View>
-        {confirmEmail ? (
+        {checkEmail ? (
           <View style={ui.card}>
             <Text accessibilityRole="alert" style={ui.body}>
-              Preveri pošto na naslovu {email.trim()}. Če prejmeš potrditveno povezavo, jo odpri
-              in se nato prijavi v aplikaciji. Če račun že imaš, se lahko prijaviš takoj.
+              {forgot
+                ? 'Če račun s tem e-poštnim naslovom obstaja, boste prejeli povezavo za ponastavitev gesla.'
+                : `Preveri pošto na naslovu ${email.trim()}. Če prejmeš potrditveno povezavo, jo odpri in se nato prijavi v aplikaciji. Če račun že imaš, se lahko prijaviš takoj.`}
             </Text>
-            <Button label="Na prijavo" onPress={() => router.replace('/')} />
+            <Button label="Na prijavo" onPress={forgot ? toggleRecovery : () => router.replace('/')} />
           </View>
         ) : (
           <>
@@ -134,16 +153,18 @@ export function Auth({ register = false }) {
                 type="email"
               />
             </View>
-            <View style={ui.row}>
-              <Field
-                disabled={busy}
-                label="Geslo"
-                hint={register ? 'Najmanj 8 znakov' : 'Vnesite geslo'}
-                value={password}
-                change={setPassword}
-                type="password"
-              />
-            </View>
+            {!forgot && (
+              <View style={ui.row}>
+                <Field
+                  disabled={busy}
+                  label="Geslo"
+                  hint={register ? 'Najmanj 8 znakov' : 'Vnesite geslo'}
+                  value={password}
+                  change={setPassword}
+                  type="password"
+                />
+              </View>
+            )}
             {register && (
               <View style={ui.row}>
                 <Field
@@ -162,21 +183,33 @@ export function Auth({ register = false }) {
               </Text>
             )}
             <Button
-              label={busy ? 'Počakajte …' : register ? 'Ustvari račun' : 'Prijava'}
+              label={busy ? 'Počakajte …' : action}
               disabled={busy}
               onPress={submit}
             />
-            <Pressable
-              disabled={busy}
-              accessibilityRole="link"
-              style={styles.link}
-              onPress={() => router.replace(register ? '/' : '/registracija')}
-            >
-              <Text style={ui.note}>
-                {register ? 'Že imate račun?  ' : 'Še niste član?  '}
-                <Text style={ui.bold}>{register ? 'Prijava' : 'Registracija'}</Text>
-              </Text>
-            </Pressable>
+            {!register && (
+              <Pressable
+                disabled={busy}
+                accessibilityRole="link"
+                style={styles.link}
+                onPress={toggleRecovery}
+              >
+                <Text style={ui.bold}>{forgot ? 'Na prijavo' : 'Pozabljeno geslo?'}</Text>
+              </Pressable>
+            )}
+            {!forgot && (
+              <Pressable
+                disabled={busy}
+                accessibilityRole="link"
+                style={styles.link}
+                onPress={() => router.replace(register ? '/' : '/registracija')}
+              >
+                <Text style={ui.note}>
+                  {register ? 'Že imate račun?  ' : 'Še niste član?  '}
+                  <Text style={ui.bold}>{register ? 'Prijava' : 'Registracija'}</Text>
+                </Text>
+              </Pressable>
+            )}
           </>
         )}
       </ScrollView>

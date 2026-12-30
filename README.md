@@ -54,6 +54,12 @@ Za brskalnik uporabi naslov `http://127.0.0.1:54321`. Za telefon v istem omrežj
 2. Preveri, da se `https://zivasumak.github.io/kc-hipodrom-kamnica/` odpre brez prijave. V skupnem projektu Supabase v **Authentication → URL Configuration → Site URL** vpiši ta naslov s končno poševnico in shrani.
 3. V **Sign In / Providers** pusti **Confirm email** vklopljen. Povezava v predlogi **Confirm signup** naj uporablja `{{ .ConfirmationURL }}`. Preizkusi z novo registracijo. E-pošto potrdi Supabase, nato se ročno prijavi v aplikaciji.
 
+### Ponastavitev gesla
+
+Ko je [stran za novo geslo](./docs/ponastavitev-gesla.html) objavljena na GitHub Pages, v Supabase odpri **Authentication → URL Configuration → Redirect URLs → Add URL**. Dodaj samo `https://zivasumak.github.io/kc-hipodrom-kamnica/ponastavitev-gesla.html` in shrani. **Site URL** za registracijo ostane nespremenjen. Povezava v predlogi **Reset password** naj uporablja `{{ .ConfirmationURL }}`.
+
+Na prijavi izberi **Pozabljeno geslo?**, vnesi e-poštni naslov in izberi **Pošlji povezavo**. Povezavo iz sporočila odpri na poljubni napravi, dvakrat vnesi novo geslo z vsaj osmimi znaki in izberi **Spremeni geslo**. Nato se v aplikaciji prijavi ročno.
+
 ### Zagon aplikacije
 
 Razvojni strežnik zaženemo z ukazom:

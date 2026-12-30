@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="sl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-TDnIeT/nsePnQz9kL00QDCTReMgEcJuo37e6UWvHT3I='; connect-src https://tshyvdicatcnmzmspfbg.supabase.co/auth/v1/; base-uri 'none'; form-action 'none'">
+  <title>Nastavitev novega gesla · eKCKamnica</title>
+  <style>
+    body {
+      box-sizing: border-box;
+      max-width: 560px;
+      margin: auto;
+      padding: 38px 24px;
+      background: #f8f7f4;
+      color: #202020;
+      font: 15px/1.45 "DM Sans", system-ui, sans-serif;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 44px;
+      font: 700 16px Manrope, system-ui, sans-serif;
+      letter-spacing: -0.5px;
+    }
+    .mark {
+      width: 35px;
+      border: 1.5px solid;
+      border-radius: 50%;
+      text-align: center;
+      font-size: 19px;
+      line-height: 35px;
+      letter-spacing: -2px;
+    }
+    .mark span { font-size: 12px; }
+    small { display: block; color: #706d69; font: 8px/19px "DM Sans", system-ui, sans-serif; letter-spacing: 1.4px; }
+    strong { color: #896949; font-size: 10px; letter-spacing: 1.4px; }
+    h1 { margin: 5px 0 16px; font: 600 32px/1.2 Manrope, system-ui, sans-serif; letter-spacing: -1px; }
+    p { margin: 16px 0 0; }
+    form[hidden] + p {
+      padding: 16px;
+      background: white;
+      border: 1px solid #e7e3dd;
+      border-radius: 20px;
+      box-shadow: 0 6px 20px #2c272109;
+    }
+    .error { color: #963830; }
+    form:not([hidden]) { display: grid; gap: 16px; }
+    label, form:not([hidden]) + p { font-size: 13px; font-weight: 700; }
+    input, button {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font: 16px "DM Sans", system-ui, sans-serif;
+    }
+    input { margin-top: 7px; background: white; border: 1px solid #e7e3dd; }
+    input:focus { outline: 2px solid #a48768; }
+    button { background: #202020; color: white; font-weight: 700; border: none; cursor: pointer; }
+    button:disabled { opacity: 0.72; cursor: wait; }
+    p:empty { display: none; }
+    button { margin-top: 16px; }
+    form[hidden] ~ button { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="mark" aria-hidden="true"><span>e</span>K</div>
+    <div>eKCKamnica<small>KONJENIŠKI CENTER</small></div>
+  </header>
+  <main>
+    <strong>POZABLJENO GESLO</strong>
+    <h1>Nastavitev novega gesla</h1>
+    <form id="reset" hidden novalidate>
+      <label>Novo geslo
+        <input id="password" type="password" placeholder="Najmanj 8 znakov" autocomplete="new-password" required>
+      </label>
+      <label>Ponovitev gesla
+        <input id="repeat" type="password" placeholder="Ponovite geslo" autocomplete="new-password" required>
+      </label>
+    </form>
+    <p role="status">Preverjanje povezave …</p>
+    <button form="reset" disabled>Spremeni geslo</button>
+  </main>
+  <script>
+    function readToken() {
+      const hash = new URLSearchParams(location.hash.slice(1));
+      const query = new URLSearchParams(location.search);
+      history.replaceState(null, "", location.pathname);
+      if (["error", "error_code", "error_description"].some(key => hash.has(key) || query.has(key))) return;
+      if (hash.get("type") === "recovery") return hash.get("access_token")?.trim();
+    }
+
+    let token = readToken();
+    const form = document.querySelector("form");
+    const button = document.querySelector("button");
+    const password = document.querySelector("#password");
+    const repeat = document.querySelector("#repeat");
+    const message = document.querySelector("p");
+    const invalid = "Povezava je neveljavna, je potekla ali pa je že bila uporabljena. V aplikaciji zahtevajte novo povezavo.";
+
+    function request(method, path, body) {
+      return fetch("https://tshyvdicatcnmzmspfbg.supabase.co/auth/v1/" + path, {
+        method, body, cache: "no-store", credentials: "omit", redirect: "error",
+        keepalive: method === "POST",
+        headers: {
+          apikey: "sb_publishable_8W1fa3wdn11tp9D67hqJ3Q_0NNAHukE",
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json"
+        }
+      });
+    }
+
+    function finish(text, success = false) {
+      token = null;
+      form.reset();
+      form.hidden = true;
+      button.disabled = true;
+      message.className = success ? "" : "error";
+      message.textContent = text;
+    }
+
+    window.addEventListener("pagehide", () => {
+      if (token) finish(invalid);
+    });
+
+    async function verify() {
+      if (!token) return finish(invalid);
+      try {
+        const response = await request("GET", "user");
+        if (response.status === 429 || response.status >= 500) throw new Error();
+        if (!response.ok || !(await response.json()).id || !token) return finish(invalid);
+        message.textContent = "";
+        form.hidden = false;
+        button.disabled = false;
+      } catch {
+        finish("Preverjanje ni uspelo. Preverite povezavo in v aplikaciji zahtevajte novo povezavo.");
+      }
+    }
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (!token || form.hidden || button.disabled) return;
+      message.className = "error";
+      if (password.value.length < 8) {
+        message.textContent = "Geslo naj ima vsaj 8 znakov.";
+        return;
+      }
+      if (password.value !== repeat.value) {
+        message.textContent = "Gesli se ne ujemata.";
+        return;
+      }
+
+      button.disabled = password.disabled = repeat.disabled = true;
+      button.textContent = "Spreminjanje …";
+      message.textContent = "";
+      try {
+        const response = await request("PUT", "user", JSON.stringify({ password: password.value }));
+        if (response.ok) {
+          const logout = request("POST", "logout?scope=local").catch(() => null);
+          finish("Geslo je uspešno spremenjeno! Zdaj se lahko vrnete v aplikacijo eKCKamnica in se prijavite z novim geslom.", true);
+          if (!(await logout)?.ok) message.textContent += " Odjave spletne seje ni bilo mogoče potrditi. Zaprite zavihek.";
+          return;
+        }
+        if (response.status === 401 || response.status === 403) return finish(invalid);
+        if (response.status === 429) {
+          message.textContent = "Preveč poskusov. Počakajte nekaj minut.";
+          return;
+        }
+        const error = await response.json();
+        const code = error.error_code ?? error.code;
+        if (["session_not_found", "session_expired", "bad_jwt"].includes(code)) return finish(invalid);
+        if (code === "same_password") message.textContent = "Izberite geslo, drugačno od trenutnega.";
+        else if (code === "weak_password") message.textContent = "Izberite močnejše geslo.";
+        else message.textContent = "Gesla ni bilo mogoče spremeniti. Poskusite znova.";
+      } catch {
+        message.textContent = "Zahteva ni uspela. Preverite internetno povezavo in poskusite znova.";
+      } finally {
+        button.textContent = "Spremeni geslo";
+        button.disabled = password.disabled = repeat.disabled = form.hidden;
+      }
+    });
+
+    verify();
+  </script>
+</body>
+</html>
